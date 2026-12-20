@@ -1,0 +1,108 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Floralia · Kreisstudien</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f6f1;color:#302724;font:14px system-ui}main{display:grid;grid-template-columns:1fr 300px;min-height:100vh}section{display:grid;min-width:0;place-items:center;background:#e6e2dc;padding:3vw}canvas{width:min(100%,118vh);align-self:center;box-shadow:0 12px 26px #36211624}aside{padding:26px 28px}h1{font:italic 46px Georgia;margin:0}small{letter-spacing:3px;font-size:10px}label,footer{display:flex;justify-content:space-between;align-items:center;margin-top:16px}button,input,select{font:inherit;color:inherit;accent-color:#93354b}button,select,#seed{border:1px solid #d4cdc3;border-radius:6px;background:transparent;padding:10px;cursor:pointer}button:hover{background:#e8ded6}input[type=range],select,button{width:100%;margin-top:9px}#seed{width:110px;text-align:right}#new{background:#82263d;color:white;padding:13px}footer{gap:8px}output{color:#883043}p{color:#786b61;font-size:12px;line-height:1.55} @media(max-width:780px){main{display:block}section{position:sticky;top:0;padding:12px}aside{padding:18px 24px}h1{font-size:32px}canvas{width:min(100%,61vh)}}
+#chips,#switch{display:flex;align-items:center;justify-content:space-between;margin-top:8px}#chips{overflow:hidden;border-radius:4px}#chips i{height:25px;flex:1}#switch button{width:36px;margin:0;padding:2px;font:24px Georgia}#caption{font-size:12px;color:#62544b}section{align-self:start;position:sticky;top:0;min-height:100vh}@media(max-width:780px){section{min-height:0}aside{padding-top:10px}}@media(max-height:520px) and (max-width:780px){section{position:static}}</style><main><section><canvas id="art" width="2400" height="1800"></canvas></section><aside><h1>Floralia</h1><small>GENERATIVE KREISSTUDIEN</small>
+<label>Seed <input type="number" min="0" max="999999" id="seed" value="2319"></label><button id="new">Neuer Baum</button>
+<label for="palette">Farbwelt</label><select id="palette"><option>Kamelie</option><option>Indigo</option><option>Herbstgold</option><option>Tusche</option><optgroup label="Nach Sanzō Wada" id="wada"></optgroup></select>
+<div id="chips"></div><div id="switch"><button id="prev" aria-label="Vorige Palette">‹</button><span id="caption"></span><button id="next" aria-label="Nächste Palette">›</button></div>
+<div id="settings"></div>
+<footer><button id="reset">Zurücksetzen</button><button id="save">PNG-Export</button></footer>
+<p id="info"></p><p>Mit demselben Seed und denselben Einstellungen entsteht wieder dasselbe Motiv. Export in 4.800 × 3.600 Pixeln.</p></aside></main>
+<script>
+const $=s=>document.getElementById(s),pi=Math.PI,cos=Math.cos,sin=Math.sin
+const sliders=[['density','Blütendichte',0,100,79],['size','Blütengröße',25,180,100],['alpha','Deckkraft',0,100,66],['depth','Hintergrund',0,100,63],['zoom','Ausschnitt',100,250,100]]
+for(const [id,title,min,max,v] of sliders)$('settings').innerHTML+='<label for="'+id+'">'+title+'<output id="'+id+'V"></output></label><input type="range" id="'+id+'" min="'+min+'" max="'+max+'" value="'+v+'">'
+function rng(s){return ()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}}
+// Digital reference colours from https://wadacolors.com/combinations/{number}/
+const sets=[
+ [241,'Kaki & Schiefer','DB3815 FFF3B2 D0B16C 527177'],
+ [256,'Mandarine & Jade','EFAE8D ED7100 008E5C 191110'],
+ [271,'Granatapfel & Teich','BC0B50 A0D2A8 008F97 0B2F2C'],
+ [287,'Frühlingshimmel','ED7E92 CFB948 B4DAE9 83CCD2'],
+ [308,'Ahorn & Minze','D6B8AA CF2438 D86310 A0D2A8'],
+ [324,'Blauregen','B31831 5981B5 A966A2 C0C7C6'],
+ [330,'Meeresnebel','CED19B C8E7E9 A2B2CD 008F97'],
+ [339,'Abend am Hafen','DCAB77 D86310 B0CFD7 373F68']
+].map(([no,name,hex])=>{ $('wada').append(new Option(name+' · '+no));return {no,name,inks:hex.split(' ').map(v=>'#'+v)}})
+function mix(a,b,f){return '#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-f)+parseInt(b.slice(i,i+2),16)*f).toString(16).padStart(2,'0')).join('')}
+for(const [id,n] of [['prev',-1],['next',1]])$(id).onclick=()=>{let p=$('palette');p.selectedIndex=(p.selectedIndex+n+p.length)%p.length;render()}
+function draw(canvas){
+const c=canvas.getContext('2d'),k=canvas.width/1200,seed=+$('seed').value,idx=$('palette').selectedIndex
+const [density,size,alpha,depth,z]=sliders.map(([id])=>{let v=+$(id).value;$(id+'V').value=v+' %';return v/100})
+let circles=0
+c.setTransform(k,0,0,k,0,0)
+const set=sets[idx-4],inks=set?.inks
+const paper=set?mix(inks[2],'#fff9ee',.77):null,ink=set?mix(inks[3],'#171421',.68):'#221d23',light=set?mix(paper,'#ffffff',.8):'#fff9ec'
+c.fillStyle=paper||['#e1d6cb','#e2e4e0','#efe3ce','#e8e5de'][idx];c.fillRect(0,0,1200,900)
+c.translate(600,380);c.scale(z,z);c.translate(-600,-380)
+const colors=['210f1b 510e22 92142a c42d33 d84b67 e57681 eb998b f5b69a f9d7c3 fff2dc','10162e 182e57 214682 3566a0 4488a6 83b1c2 97c1bc c4d7cc eedac2 fff9ea','2b1d21 632622 95301a c35423 df8021 e7a139 e8b969 e4cf9c fae2af fff4de','171418 29262a 383539 555155 706f6d 918e89 afa9a4 cac5bc e8e4de fffaf4'].map(a=>a.split(' ').map(b=>'#'+b))
+if(set){
+ const [a,b,d,e]=inks
+ colors[idx]=[ink,mix(ink,a,.5),a,a,mix(a,b,.42),b,d,d,mix(d,paper,.46),light]
+ colors[3]=colors[3].map((_,i)=>mix(ink,paper,i/10))
+}
+if(canvas===$('art')){
+ const swatches=inks||[0,3,5,8].map(i=>colors[idx][i])
+ $('chips').innerHTML=swatches.map(v=>'<i style="background:'+v+'" title="'+v+'"></i>').join('')
+ $('caption').textContent=set?'Nach S. Wada · Nr. '+set.no:'Floralia · '+(idx+1)+' / 4'
+}
+function layer(mode,base,paths){
+const r=rng(base),lines=[],buds=[]
+function grow(x,y,X,Y,w,d,tone,scale){
+let dx=X-x,dy=Y-y,L=Math.hypot(dx,dy),a=Math.atan2(dy,dx),bend=(r()-.5)*.49,n=4+Math.floor(r()*4),side=r()<.5?1:-1
+for(let i=1;i<=n;i++){
+let f=i/n,b=bend*sin(pi*f)+(r()-.5)*.055*(i<n),u=x+dx*f-dy*b,v=y+dy*f+dx*b
+lines.push([i===1?x:px,i===1?y:py,u,v,w*(1-.54*f),x===475])
+var px=u,py=v
+if(d&& (i===n||i===Math.ceil(n*.54)||i===n-1&&r()<.32)){
+let angle=a+side*(.29+r()*.96),len=L*(.34+.42*r())
+if(v>570&&sin(angle)>.2)angle=-angle
+grow(u,v,u+cos(angle)*len,v+sin(angle)*len,w*(.43+.22*r()),d-1,tone+(r()-.5)*3,scale*(.67+r()*.46))
+side*=-1
+}
+}
+buds.push([X,Y,scale*(.24+1.27*r()**2),tone,r(),Math.floor(r()*4294967296),d])
+}
+let trunk=[]
+for(let [x,y,X,Y,w,d,t,s] of paths){
+if(mode===2&&x>400&&x<550&&trunk.length){
+let seg=trunk.find(([a,b,u,v])=>b>=y&&v<=y)
+if(seg){let [a,b,u,v]=seg;x=a+(u-a)*(y-b)/(v-b)}
+}
+grow(x,y,X+(r()-.5)*95,Y+(r()-.5)*70,w,d,t,s)
+if(!trunk.length)trunk=lines.filter(l=>l[5]&&l[1]>l[3])
+}
+c.lineCap='round';c.strokeStyle=mode===0?light:ink;c.globalAlpha=[depth*.62,depth*.79,.94][mode]
+for(let [x,y,u,v,w] of lines){c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.lineWidth=w*1.23;c.stroke()}
+for(let [x,y,R,t,p,key,d] of buds){
+if(mode===2&&p>density*(d>2?.15:1)||mode===1&&p>.63)continue
+let q=rng(key),pal=colors[mode===1?3:idx],pick=a=>pal[Math.max(0,Math.min(9,Math.round(a)))],rings=set?inks:idx===3||mode!==2?pal:['#155f68','#163961','#712041','#9b5725','#335835','#2c1622']
+function bloom(x,y,R,t,level){
+if(R<1||x<-2*R||x>1200+2*R||y<-2*R||y>900+2*R)return
+let a=q()*pi*2,n=mode===0?6:9+Math.floor(q()*12),hollow=q()<.18
+for(let i=0;i<n;i++){
+let f=1-i/n,rad=R*(.1+.49*f)*(.64+.55*q()),dist=R*f*(.32+.34*q())
+a+=1.07+q()*1.5
+c.beginPath();c.arc(x+dist*cos(a),y+dist*sin(a),rad,0,pi*2);circles++
+c.fillStyle=mode===0?(set?light:'#fbf2e6'):pick(t+(q()-.5)*3.3)
+c.globalAlpha=mode===0?depth*.17:(mode===1?depth*.36:alpha)*(.3+.63*q())*(hollow?.16:1);c.fill()
+if(mode){c.strokeStyle=q()<.33?rings[Math.floor(q()*rings.length)]:pick(t-2+q()*3);c.lineWidth=.25+rad*.046*q();c.globalAlpha=(mode===1?depth:alpha)*(.29+.78*q());c.stroke()}
+}
+if(level){bloom(x+R*(q()-.5)*.65,y+R*(q()-.5)*.65,R*(.22+.26*q()),t+(q()-.5)*5,level-1)
+if(q()<.58)bloom(x+R*cos(a)*.84,y+R*sin(a)*.84,R*.24,t+1,level-1)}
+}
+bloom(x,y,R*(mode===2?size*1.24:1.26),mode===1?4:t,mode===0?0:2)
+}
+}
+if(depth){layer(0,seed+60,[[390,960,230,415,5,4,8,122],[620,900,930,480,3,4,8,149],[1200,750,640,420,4,3,8,132]])
+layer(1,seed+20,[[480,814,870,352,2.3,4,5,62],[990,760,995,410,1.8,3,5,50],[100,640,190,221,2,3,4,48]])}
+layer(2,seed,[[475,936,508,549,5.6,4,5,48],[482,780,211,493,3.8,4,4,67],[492,685,797,392,3.2,4,3,69],[497,664,945,511,2.2,3,7,43],[0,762,156,576,2,3,3,69],[502,595,575,180,2.4,4,5,64],[486,733,272,240,2,4,6,56],[1200,807,1160,617,1.7,3,4,67]])
+$('info').textContent=circles.toLocaleString('de-DE')+' Kreise im Motiv'
+}
+function render(){draw($('art'))}
+document.oninput=render
+$('new').onclick=()=>{$('seed').value=Math.floor(Math.random()*1e6);render()}
+$('reset').onclick=()=>{document.querySelectorAll('input').forEach(e=>e.value=e.defaultValue);$('palette').selectedIndex=0;render()}
+$('save').onclick=()=>{let b=document.createElement('canvas');b.width=4800;b.height=3600;draw(b);const filename='Floralia-'+$('seed').value+'-'+$('palette').value+'.png';b.toBlob(blob=>{let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)})}
+render()
+</script></html>
