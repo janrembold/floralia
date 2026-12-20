@@ -77,7 +77,7 @@ export const PARAM_SPECS: ParamSpec[] = [
 export const STUDIO_PARAM_DEFAULTS: StudioParams = Object.fromEntries(PARAM_SPECS.map((p) => [p.key, p.start])) as unknown as StudioParams;
 
 export const STUDIO_DEFAULTS: StudioSettings = {
-  seed: 4127,
+  seed: 1408,
   paletteId: 'kamelie',
   customColors: ['#c0392b', '#e8a87c', '#41729f', '#1d1a22'],
   variant: 'weite-krone',

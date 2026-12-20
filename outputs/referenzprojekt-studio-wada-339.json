@@ -1,0 +1,79 @@
+{
+  "format": "floralia-projekt",
+  "schema": 1,
+  "generatorVersion": "1.0.0",
+  "prng": "floralia-prng-1",
+  "mode": "studio",
+  "classic": {
+    "seed": 2319,
+    "palette": 0,
+    "density": 79,
+    "size": 100,
+    "alpha": 66,
+    "depth": 63,
+    "zoom": 100
+  },
+  "studio": {
+    "seed": 1408,
+    "paletteId": "wada-339",
+    "customColors": [
+      "#c0392b",
+      "#e8a87c",
+      "#41729f",
+      "#1d1a22"
+    ],
+    "variant": "weite-krone",
+    "aspect": "4:3",
+    "compose": "neu",
+    "focusX": 0.5,
+    "focusY": 0.45,
+    "showSilhouette": true,
+    "showSmoke": true,
+    "params": {
+      "branchAmount": 64,
+      "bloomAmount": 79,
+      "depth": 5,
+      "spread": 48,
+      "irregularity": 38,
+      "trunkWidth": 5.6,
+      "fineness": 72,
+      "bloomSize": 100,
+      "sizeSpread": 78,
+      "nesting": 2,
+      "circlesPerBloom": 16,
+      "outlineShare": 23,
+      "strokeScale": 100,
+      "opacity": 66,
+      "background": 63,
+      "smoke": 60,
+      "freeSpace": 42,
+      "crop": 100
+    }
+  },
+  "export": {
+    "widthMm": 600,
+    "heightMm": 450,
+    "bleedMm": 3,
+    "fit": "cover",
+    "transparent": false,
+    "thresholdMm": 0.1,
+    "minStrokeFix": false,
+    "ppi": 300,
+    "showTrim": true,
+    "lockAspect": true
+  },
+  "paletteColors": {
+    "classic": [
+      "#210f1b",
+      "#c42d33",
+      "#e57681",
+      "#f9d7c3"
+    ],
+    "studio": [
+      "#DCAB77",
+      "#D86310",
+      "#B0CFD7",
+      "#373F68"
+    ]
+  }
+}

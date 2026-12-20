@@ -1,0 +1,164 @@
+{
+  "svg": {
+    "klassik": {
+      "datei": "floralia_klassik_seed-2319_kamelie_600x450mm_beschnitt-0mm.svg",
+      "bytes": 3958371,
+      "kreise": 16323
+    },
+    "studio339": {
+      "datei": "floralia_studio_seed-1408_wada-339-abend-am-hafen_600x450mm_beschnitt-3mm.svg",
+      "bytes": 4931569,
+      "kreise": 25641
+    },
+    "studio339-ohne": {
+      "datei": "floralia_studio_seed-1408_wada-339-abend-am-hafen_600x450mm_beschnitt-0mm.svg",
+      "bytes": 4831524,
+      "kreise": 25114
+    },
+    "hochformat": {
+      "datei": "floralia_studio_seed-1408_wada-339-abend-am-hafen_420x594mm_beschnitt-3mm.svg",
+      "bytes": 2980230,
+      "kreise": 15404
+    },
+    "hochformat-eingepasst": {
+      "datei": "floralia_studio_seed-1408_kamelie_297x420mm_beschnitt-3mm.svg",
+      "bytes": 4831905,
+      "kreise": 25114
+    }
+  },
+  "klassikOriginalVsCanvas": {
+    "mittelRGB": [
+      0,
+      0,
+      0
+    ],
+    "mittel": 0,
+    "max": 2,
+    "anteilUeber32": 0
+  },
+  "canvasVsResvg": {
+    "klassik": {
+      "pixel": "2400×1800",
+      "geometrieHash": "d1ca2ea0",
+      "mittelRGB": [
+        0.689,
+        0.824,
+        0.849
+      ],
+      "mittel": 0.787,
+      "max": 91,
+      "anteilUeber32": 0.00004
+    },
+    "studio339-ohne": {
+      "pixel": "2400×1800",
+      "geometrieHash": "e61f014d",
+      "mittelRGB": [
+        0.457,
+        0.609,
+        0.711
+      ],
+      "mittel": 0.592,
+      "max": 70,
+      "anteilUeber32": 0.00005
+    },
+    "studio339": {
+      "pixel": "2424×1824",
+      "geometrieHash": "e61f014d",
+      "mittelRGB": [
+        0.452,
+        0.602,
+        0.702
+      ],
+      "mittel": 0.586,
+      "max": 74,
+      "anteilUeber32": 0.00005
+    }
+  },
+  "beschnitt": {
+    "resvg": {
+      "mittelRGB": [
+        0.001,
+        0.001,
+        0.001
+      ],
+      "mittel": 0.001,
+      "max": 47,
+      "anteilUeber32": 0
+    },
+    "canvas": {
+      "mittelRGB": [
+        0.002,
+        0.002,
+        0.002
+      ],
+      "mittel": 0.002,
+      "max": 23,
+      "anteilUeber32": 0
+    }
+  },
+  "imagemagick": {
+    "version": "Version: ImageMagick 6.9.12-98 Q16 x86_64 18038 https://legacy.imagemagick.org",
+    "delegate": "svg =>          \"rsvg-convert' -o '%o' '%i\"",
+    "groesse": "2268×1701",
+    "erwarteteGroesseBei96dpi": "2268×1701",
+    "vergleichMitResvg": {
+      "mittelRGB": [
+        0.918,
+        1.028,
+        1.093
+      ],
+      "mittel": 1.013,
+      "max": 92,
+      "anteilUeber32": 0.00117
+    }
+  },
+  "rsvgConvert": {
+    "version": "rsvg-convert version 2.58.0",
+    "groesse": "2400×1800",
+    "vergleichMitResvg": {
+      "mittelRGB": [
+        0.658,
+        0.737,
+        0.767
+      ],
+      "mittel": 0.721,
+      "max": 61,
+      "anteilUeber32": 0.00005
+    },
+    "vergleichMitCanvas": {
+      "mittelRGB": [
+        0.771,
+        0.778,
+        0.855
+      ],
+      "mittel": 0.802,
+      "max": 71,
+      "anteilUeber32": 0.00011
+    }
+  },
+  "inkscape": {
+    "version": "Inkscape 1.2.2 (b0a8486541, 2022-12-01)",
+    "groesse": "2400×1800",
+    "vergleichMitResvg": {
+      "mittelRGB": [
+        0.658,
+        0.737,
+        0.767
+      ],
+      "mittel": 0.721,
+      "max": 61,
+      "anteilUeber32": 0.00005
+    },
+    "objekte": 26563,
+    "ebenen": [
+      "ebene-papier",
+      "ebene-silhouette",
+      "ebene-smoke",
+      "ebene-branches",
+      "ebene-blossoms",
+      "ebene-foreground"
+    ],
+    "objekteMitKreisId": 25114,
+    "pdfVektorExportBytes": 2468636
+  }
+}

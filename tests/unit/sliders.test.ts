@@ -3,7 +3,7 @@ import { debugMainGeometry } from '../../src/engine/studio';
 import { STUDIO_DEFAULTS } from '../../src/engine/params';
 import { bloomIds, byId, circles, polys, studio } from '../fixtures/helpers';
 
-const SEEDS = [11, 2319, 4127, 77001];
+const SEEDS = [11, 1408, 4127, 77001];
 const LEVELS = [0, 25, 50, 75, 100];
 
 function distToPolyline(x: number, y: number, pts: number[]): number {

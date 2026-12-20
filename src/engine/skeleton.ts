@@ -156,7 +156,7 @@ export function growTree(opts: GrowOptions, roots: Root[]): Branch[] {
     const trunkFactor = gen === 0 ? 0.55 : 1;
     for (let i = 0; i < n; i++) {
       const seg = (length * weights[i]) / wsum;
-      dev = dev * 0.6 + soft(r) * (0.05 + irr * 0.42) * trunkFactor;
+      dev = dev * 0.6 + soft(r) * (0.06 + irr * 0.55) * trunkFactor;
       if (target && !hanging) {
         const tx = target.u * opts.width;
         const ty = target.v * opts.height;
@@ -165,7 +165,7 @@ export function growTree(opts: GrowOptions, roots: Root[]): Branch[] {
         theta += wrap(Math.atan2(ty - cy, tx - cx) - theta) * pull;
       }
       if (hanging) {
-        theta += wrap(Math.PI / 2 - theta) * (0.16 + 0.1 * r());
+        theta += wrap(Math.PI / 2 - theta) * (0.26 + 0.14 * r());
       } else if (cy > opts.height * 0.55 && Math.sin(theta) > 0.1 && gen > 0) {
         theta -= Math.sign(Math.cos(theta) || 1) * 0.3;
       }
@@ -190,7 +190,7 @@ export function growTree(opts: GrowOptions, roots: Root[]): Branch[] {
     }
     const cum = cumulative(pts);
     const total = cum[cum.length - 1];
-    const taper = gen === 0 ? 0.3 : 0.38 + 0.36 * opts.fineness;
+    const taper = gen === 0 ? 0.45 : 0.38 + 0.36 * opts.fineness;
     const widths = cum.map((s, i) => {
       if (i <= tipIndex) return Math.max(0.24, w0 * (1 - taper * (s / length) ** 0.9));
       const tipW = Math.max(0.24, w0 * (1 - taper));
@@ -213,8 +213,8 @@ export function growTree(opts: GrowOptions, roots: Root[]): Branch[] {
     let side = cr() < 0.5 ? 1 : -1;
     const specs: { s: number; continuation: boolean }[] = [];
     for (let k = 0; k < count; k++) {
-      const continuation = gen > 0 && k === 0;
-      const s = continuation ? 0.96 + 0.04 * cr() : gen === 0 ? 0.34 + 0.62 * cr() : 0.28 + 0.62 * cr();
+      const continuation = k === 0;
+      const s = continuation ? 0.96 + 0.04 * cr() : gen === 0 ? 0.34 + 0.6 * cr() : 0.28 + 0.62 * cr();
       specs.push({ s, continuation });
     }
     // Stabile Reihenfolge entlang des Asts (Index als letzter Vergleich)
@@ -227,7 +227,11 @@ export function growTree(opts: GrowOptions, roots: Root[]): Branch[] {
       let childAngle: number;
       let childLen: number;
       let childHanging = hanging && kr() < 0.6;
-      if (gen === 0) {
+      if (gen === 0 && sp.continuation) {
+        // Stammspitze gabelt sich: leicht seitlich weiter, kein senkrechter Stummel
+        childAngle = at.angle + side * spreadRad * (0.25 + 0.4 * kr());
+        childLen = opts.height * (opts.mainLength[0] + (opts.mainLength[1] - opts.mainLength[0]) * kr());
+      } else if (gen === 0) {
         childAngle = at.angle + side * spreadRad * (0.55 + 0.95 * kr());
         childLen = opts.height * (opts.mainLength[0] + (opts.mainLength[1] - opts.mainLength[0]) * kr());
       } else if (sp.continuation) {
@@ -236,13 +240,13 @@ export function growTree(opts: GrowOptions, roots: Root[]): Branch[] {
       } else {
         childAngle = at.angle + side * spreadRad * (0.38 + 1.04 * kr());
         childLen = length * (0.35 + 0.35 * kr());
-        if (!childHanging && gen >= 2 && kr() < opts.hangingShare) childHanging = true;
+        if (!childHanging && gen >= 1 && kr() < opts.hangingShare * (gen === 1 ? 0.5 : 1)) childHanging = true;
       }
       side = kr() < 0.82 ? -side : side;
       if (childLen < opts.minLength) continue;
       const base = kr();
       let thr: number;
-      if (gen === 0) thr = base * 0.28;
+      if (gen === 0) thr = sp.continuation ? 0 : base * 0.28;
       else if (gen === 1) thr = (sp.continuation ? 0.02 : 0.06) + base * (sp.continuation ? 0.4 : 0.62);
       else if (gen === 2) thr = 0.1 + base * (sp.continuation ? 0.6 : 0.82);
       else thr = 0.2 + base * 0.79;

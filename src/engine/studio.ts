@@ -1,5 +1,5 @@
 import { clamp, soft, stream, unit } from './random';
-import { buildField, compositionSpec, type CompositionSpec, type Field } from './composition';
+import { buildField, compositionSpec, fieldExclusion, type CompositionSpec, type Field } from './composition';
 import { activeSet, branchOutline, BudgetError, growTree, type Branch, type Root } from './skeleton';
 import { bloomShape, bloomUpperBound, buildCandidates, type Candidate } from './blossoms';
 import { makeCustomPalette, PALETTES, studioColors, type PaletteDef, type StudioColors } from './palettes';
@@ -212,6 +212,8 @@ export function generateStudio(s: StudioSettings): Scene {
         const bid = `rauch-${b.id}-${tag}`;
         if (unit(s.seed, 'rauch', 'aktiv', bid) > 0.75) continue;
         const g = stream(s.seed, 'rauch', 'gruppe', bid);
+        // auch die Rauchgruppen respektieren die Freifläche (nur Deckkraft, keine Geometrie)
+        const calm = 1 - 0.7 * (p.freeSpace / 100) * fieldExclusion(geo.field, ax, ay);
         const R = 10 + 48 * g() ** 1.6;
         const shape = bloomShape(s.seed, 'rauch', bid, R, g() * 6.28, 8 + Math.floor(g() * 6), 1, 2);
         for (const c of shape.circles) {
@@ -222,7 +224,7 @@ export function generateStudio(s: StudioSettings): Scene {
           const cmd: CircleCmd = {
             kind: 'circle', id: `${bid}-${c.id}`, layer: 'smoke', parent: bid, cx, cy, r: c.r,
             fill: c.hollowU < 0.25 ? undefined : mixOklab(colors.smoke, colors.paper, 1 - tone),
-            fillOpacity: clamp(bg * 0.34 * smokeF * (0.35 + 0.65 * c.fillU), 0, 1),
+            fillOpacity: clamp(bg * 0.27 * smokeF * (0.35 + 0.65 * c.fillU) * calm, 0, 1),
             strokeOpacity: 0, strokeWidth: 0,
           };
           if (c.strokeU < 0.55 || !cmd.fill) {
