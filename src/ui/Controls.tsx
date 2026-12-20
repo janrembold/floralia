@@ -1,120 +1,172 @@
-import type { ReactNode } from 'react';
-import { CLASSIC_DEFAULTS, CLASSIC_LIMITS, type ClassicSettings } from '../engine/classic';
-import { ASPECTS, PARAM_SPECS, STUDIO_DEFAULTS, VARIANTS, type StudioParams, type StudioSettings } from '../engine/params';
+import { useEffect, useState } from 'react';
+import {
+  ASPECTS, defaultParams, MAX_PATH_POINTS, MIN_PATH_POINTS, paramHelp, paramLabel, PARAM_BY_KEY, visibleParams,
+  type Aspect, type Group, type ParamKey, type Params, type Settings,
+} from '../engine/params';
+import { seedFromText } from '../engine/random';
 import type { Scene } from '../engine/scene';
 import { Slider } from './Slider';
 
-export interface Edit<T> {
-  preview: (patch: Partial<T>) => void;
-  commit: (patch?: Partial<T>) => void;
+export interface SettingsEdit {
+  /** laufender Zug – ohne Verlaufseintrag */
+  preview: (s: Settings) => void;
+  /** abgeschlossene Änderung; ohne Argument wird der laufende Zug abgeschlossen */
+  commit: (s?: Settings) => void;
 }
 
-function Group(p: { title: string; open?: boolean; children: ReactNode; testId?: string }) {
-  return (
-    <details className="group" open={p.open} data-testid={p.testId}>
-      <summary>{p.title}</summary>
-      <div className="group-body">{p.children}</div>
-    </details>
-  );
-}
+const GROUP_LABEL: Record<Group, string> = {
+  wachstum: 'Wachstum',
+  kreise: 'Kreise',
+  farbe: 'Farbe und Linie',
+  komposition: 'Komposition',
+  bildtyp: 'Bildtyp',
+};
 
-function ParamSlider({ k, s, edit }: { k: keyof StudioParams; s: StudioSettings; edit: Edit<StudioSettings> }) {
-  const spec = PARAM_SPECS.find((x) => x.key === k)!;
+export function ParamSlider({ s, k, edit, testPrefix = 'slider' }: { s: Settings; k: ParamKey; edit: SettingsEdit; testPrefix?: string }) {
+  const spec = PARAM_BY_KEY[k];
+  const with_ = (v: number): Settings => ({ ...s, params: { ...s.params, [k]: v } as Params });
   return (
     <Slider
-      testId={`slider-${k}`}
-      label={spec.label} value={s.params[k]} min={spec.min} max={spec.max} step={spec.step} unit={spec.unit} start={spec.start} help={spec.help}
-      onPreview={(v) => edit.preview({ params: { ...s.params, [k]: v } })}
-      onCommit={(v) => edit.commit(v === undefined ? undefined : { params: { ...s.params, [k]: v } })}
+      label={paramLabel(spec, s.kind)}
+      value={s.params[k]}
+      min={spec.min}
+      max={spec.max}
+      step={spec.step}
+      unit={spec.unit}
+      start={spec.start[s.kind] ?? spec.min}
+      help={paramHelp(spec, s.kind)}
+      onPreview={(v) => edit.preview(with_(v))}
+      onCommit={(v) => (v === undefined ? edit.commit() : edit.commit(with_(v)))}
+      testId={`${testPrefix}-${k}`}
     />
   );
 }
 
-export function StudioControls(p: { s: StudioSettings; edit: Edit<StudioSettings>; formatPreview: ReactNode; paletteGrid: ReactNode; scene: Scene | null }) {
-  const { s, edit } = p;
-  const keys = (g: string) => PARAM_SPECS.filter((x) => x.group === g).map((x) => x.key);
-  const switchRow = (label: string, checked: boolean, onChange: (v: boolean) => void, testId: string) => (
-    <label className="switch">
-      <input type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} data-testid={testId} />
-      <span>{label}</span>
-      <em>{checked ? 'sichtbar' : 'ausgeblendet'}</em>
-    </label>
-  );
+export function Controls({ s, edit, scene }: { s: Settings; edit: SettingsEdit; scene: Scene | null }) {
+  const specs = visibleParams(s.kind);
+  const groups = (Object.keys(GROUP_LABEL) as Group[]).filter((g) => specs.some((x) => x.group === g));
+  const bahn = scene?.guides.handles.filter((h) => h.role === 'bahn') ?? [];
+  const off = scene?.guides.pathOffset ?? { x: 0, y: 0 };
+  const W = scene?.viewport.width ?? 1;
+  const H = scene?.viewport.height ?? 1;
+  const currentPath = () => s.path ?? bahn.map((h) => ({ x: h.x / W - off.x, y: h.y / H - off.y }));
+  const nPath = s.path?.length ?? bahn.length;
+
+  const addPoint = () => {
+    const p = currentPath();
+    if (p.length >= MAX_PATH_POINTS || p.length < 2) return;
+    // neuer Punkt in der Mitte der längsten Strecke
+    let bi = 0, bl = -1;
+    for (let i = 0; i + 1 < p.length; i++) {
+      const l = Math.hypot(p[i + 1].x - p[i].x, p[i + 1].y - p[i].y);
+      if (l > bl) { bl = l; bi = i; }
+    }
+    const mid = { x: (p[bi].x + p[bi + 1].x) / 2, y: (p[bi].y + p[bi + 1].y) / 2 };
+    edit.commit({ ...s, path: [...p.slice(0, bi + 1), mid, ...p.slice(bi + 1)] });
+  };
+  const removePoint = () => {
+    const p = currentPath();
+    if (p.length <= MIN_PATH_POINTS) return;
+    // innersten Punkt entfernen, Enden bleiben
+    const i = Math.floor(p.length / 2);
+    edit.commit({ ...s, path: p.filter((_, j) => j !== i) });
+  };
+
   return (
     <div className="controls">
-      <div className="main-sliders" data-testid="main-sliders">
-        <ParamSlider k="branchAmount" s={s} edit={edit} />
-        <ParamSlider k="bloomAmount" s={s} edit={edit} />
-      </div>
-      <Group title="Komposition" open testId="group-komposition">
-        <div className="field">
-          <span id="variant-label">Variante</span>
-          <div className="seg wrap" role="radiogroup" aria-labelledby="variant-label">
-            {VARIANTS.map((v) => (
-              <button key={v.id} type="button" role="radio" aria-checked={s.variant === v.id} title={v.help} onClick={() => edit.commit({ variant: v.id })}>{v.label}</button>
-            ))}
-          </div>
+      <section className="panel-section" aria-labelledby="sec-bahn">
+        <h3 id="sec-bahn">Freie Bahn und Punkte</h3>
+        <p className="hint">
+          Griffe in der Vorschau ziehen. Doppelklick auf die Bahn fügt einen Punkt hinzu, Alt-Klick oder Entf entfernt ihn.
+          Bahn: {s.path ? `${s.path.length} gesetzte Punkte` : `automatisch (${nPath} Punkte)`}.
+        </p>
+        <div className="btn-row">
+          <button type="button" onClick={addPoint} disabled={nPath >= MAX_PATH_POINTS} data-testid="bahn-add">Bahnpunkt +</button>
+          <button type="button" onClick={removePoint} disabled={nPath <= MIN_PATH_POINTS} data-testid="bahn-remove">Bahnpunkt −</button>
+          <button type="button" onClick={() => edit.commit({ ...s, path: null })} disabled={!s.path} data-testid="bahn-auto">Bahn automatisch</button>
+        </div>
+        <div className="btn-row">
+          <button type="button" onClick={() => edit.commit({ ...s, starts: null, startsB: null })} disabled={!s.starts && !s.startsB}>Startpunkte automatisch</button>
+          <button type="button" onClick={() => edit.commit({ ...s, emphasis: null })} disabled={!s.emphasis}>Schwerpunkt automatisch</button>
+          {s.kind === 'sonne' ? <button type="button" onClick={() => edit.commit({ ...s, center: null })} disabled={!s.center}>Zentrum automatisch</button> : null}
         </div>
         <label className="field">
-          <span>Format</span>
-          <select value={s.aspect} onChange={(e) => edit.commit({ aspect: e.target.value as StudioSettings['aspect'] })} data-testid="aspect-select">
+          <span>Seitenverhältnis</span>
+          <select value={s.aspect} onChange={(e) => edit.commit({ ...s, aspect: e.target.value as Aspect })} data-testid="aspect">
             {ASPECTS.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
           </select>
         </label>
-        {s.aspect !== '4:3' ? p.formatPreview : null}
-      </Group>
-      <Group title="Äste" testId="group-aeste">
-        {keys('aeste').map((k) => <ParamSlider key={k} k={k} s={s} edit={edit} />)}
-      </Group>
-      <Group title="Blüten" testId="group-blueten">
-        {keys('blueten').map((k) => <ParamSlider key={k} k={k} s={s} edit={edit} />)}
-      </Group>
-      <Group title="Tiefe und Hintergrund" testId="group-tiefe">
-        {switchRow('Helle Baumsilhouetten', s.showSilhouette, (v) => edit.commit({ showSilhouette: v }), 'toggle-silhouette')}
-        {switchRow('Rauchgraue Vegetation', s.showSmoke, (v) => edit.commit({ showSmoke: v }), 'toggle-smoke')}
-        {keys('tiefe').map((k) => <ParamSlider key={k} k={k} s={s} edit={edit} />)}
-      </Group>
-      <Group title="Bildausschnitt" testId="group-ausschnitt">
-        <ParamSlider k="crop" s={s} edit={edit} />
-        <Slider label="Zentrum waagerecht" value={Math.round(s.focusX * 100)} min={0} max={100} step={1} unit="%" start={STUDIO_DEFAULTS.focusX * 100}
-          help="Verschiebt den exportwirksamen Ausschnitt nach links oder rechts."
-          onPreview={(v) => edit.preview({ focusX: v / 100 })} onCommit={(v) => edit.commit(v === undefined ? undefined : { focusX: v / 100 })} />
-        <Slider label="Zentrum senkrecht" value={Math.round(s.focusY * 100)} min={0} max={100} step={1} unit="%" start={STUDIO_DEFAULTS.focusY * 100}
-          help="Verschiebt den Ausschnitt nach oben oder unten."
-          onPreview={(v) => edit.preview({ focusY: v / 100 })} onCommit={(v) => edit.commit(v === undefined ? undefined : { focusY: v / 100 })} />
-      </Group>
-      <Group title="Alle Farbwelten vergleichen" testId="group-palettes">
-        {p.paletteGrid}
-      </Group>
+        <div className="toggle-row">
+          {s.kind === 'mineral' ? (
+            <label><input type="checkbox" checked={s.facets} onChange={(e) => edit.commit({ ...s, facets: e.target.checked })} data-testid="facets" /> Facettenlinien</label>
+          ) : null}
+          <label><input type="checkbox" checked={s.showBackground} onChange={(e) => edit.commit({ ...s, showBackground: e.target.checked })} data-testid="show-background" /> Blasse Hintergrundlinien</label>
+        </div>
+        {s.kind === 'begegnung' ? <TextSeeds s={s} edit={edit} /> : null}
+      </section>
+
+      {groups.map((g) => (
+        <section className="panel-section" key={g} aria-labelledby={`sec-${g}`}>
+          <h3 id={`sec-${g}`}>{GROUP_LABEL[g]}</h3>
+          {specs.filter((x) => x.group === g).map((x) => (
+            <div key={x.key}>
+              <ParamSlider s={s} k={x.key} edit={edit} />
+              {x.key === 'crop' && (s.params.crop > 100) ? (
+                <div className="field-row">
+                  <label className="field"><span>Ausschnittzentrum waagerecht</span>
+                    <input type="range" min={0} max={1} step={0.01} value={s.focusX}
+                      onChange={(e) => edit.preview({ ...s, focusX: +e.target.value })} onPointerUp={() => edit.commit()} onKeyUp={() => edit.commit()} /></label>
+                  <label className="field"><span>senkrecht</span>
+                    <input type="range" min={0} max={1} step={0.01} value={s.focusY}
+                      onChange={(e) => edit.preview({ ...s, focusY: +e.target.value })} onPointerUp={() => edit.commit()} onKeyUp={() => edit.commit()} /></label>
+                </div>
+              ) : null}
+            </div>
+          ))}
+        </section>
+      ))}
+      <button type="button" className="link-btn" onClick={() => edit.commit({ ...s, params: defaultParams(s.kind) })} data-testid="reset-params">
+        Alle Regler auf Startwerte (Seed, Punkte und Palette bleiben)
+      </button>
     </div>
   );
 }
 
-const CLASSIC_LABELS: Record<keyof typeof CLASSIC_LIMITS, [string, string]> = {
-  density: ['Blütendichte', 'Anteil der gezeichneten Blüten im Hauptbaum.'],
-  size: ['Blütengröße', 'Skaliert die Blüten des Hauptbaums.'],
-  alpha: ['Deckkraft', 'Deckkraft der Hauptblüten.'],
-  depth: ['Hintergrund', 'Helle und rauchige Ebenen hinter dem Hauptbaum. Bei 0 entfallen sie.'],
-  zoom: ['Ausschnitt', 'Zoom um den festen Punkt 600/380 wie im Original.'],
-};
-
-export function ClassicControls(p: { c: ClassicSettings; edit: Edit<ClassicSettings>; onStudio: () => void; paletteGrid: ReactNode }) {
-  const { c, edit } = p;
+/** Zwei lokale Texteingaben → reproduzierbare Seeds. Der Text wird nirgends gespeichert. */
+function TextSeeds({ s, edit }: { s: Settings; edit: SettingsEdit }) {
+  const [a, setA] = useState('');
+  const [b, setB] = useState('');
+  const [seedB, setSeedB] = useState(String(s.seedB));
+  useEffect(() => setSeedB(String(s.seedB)), [s.seedB]);
+  const apply = () => {
+    const next = { ...s };
+    if (a.trim()) next.seed = seedFromText(a);
+    if (b.trim()) next.seedB = seedFromText(b);
+    edit.commit(next);
+    setA('');
+    setB('');
+  };
   return (
-    <div className="controls">
-      {(Object.keys(CLASSIC_LIMITS) as (keyof typeof CLASSIC_LIMITS)[]).map((k) => (
-        <Slider key={k} testId={`classic-${k}`} label={CLASSIC_LABELS[k][0]} help={CLASSIC_LABELS[k][1]} value={c[k]} min={CLASSIC_LIMITS[k][0]} max={CLASSIC_LIMITS[k][1]} step={1} unit="%" start={CLASSIC_DEFAULTS[k]}
-          onPreview={(v) => edit.preview({ [k]: v } as Partial<ClassicSettings>)}
-          onCommit={(v) => edit.commit(v === undefined ? undefined : ({ [k]: v } as Partial<ClassicSettings>))} />
-      ))}
-      <div className="limited" data-testid="classic-limits">
-        <h3>In Klassik begrenzt</h3>
-        <p>Klassik reproduziert die Original-Referenz exakt. Nicht verfügbar sind hier: Astmenge, Verzweigung, Spreizung, Verschachtelung, reine Konturen, Konturstärke, Ebenenschalter, Varianten, andere Seitenverhältnisse (fest 4:3), verschiebbares Ausschnittzentrum und eigene Paletten.</p>
-        <button type="button" onClick={p.onStudio}>Zu Studio wechseln</button>
+    <fieldset className="text-seeds">
+      <legend>Zwei Felder</legend>
+      <label className="field"><span>Seed zweites Feld</span>
+        <input type="text" inputMode="numeric" value={seedB} data-testid="seed-b"
+          onChange={(e) => setSeedB(e.target.value.replace(/[^0-9]/g, ''))}
+          onBlur={() => seedB !== '' && +seedB !== s.seedB && edit.commit({ ...s, seedB: Math.min(999999, +seedB) })}
+          onKeyDown={(e) => e.key === 'Enter' && seedB !== '' && edit.commit({ ...s, seedB: Math.min(999999, +seedB) })} />
+      </label>
+      <p className="hint">Optional: aus zwei kurzen Texten (z. B. Wörtern) je einen Seed ableiten. Gespeichert und exportiert werden nur die Zahlen.</p>
+      <div className="field-row">
+        <label className="field"><span>Text für Feld A</span>
+          <input type="text" value={a} onChange={(e) => setA(e.target.value)} autoComplete="off" data-testid="text-a" /></label>
+        <label className="field"><span>Text für Feld B</span>
+          <input type="text" value={b} onChange={(e) => setB(e.target.value)} autoComplete="off" data-testid="text-b" /></label>
       </div>
-      <Group title="Alle Farbwelten vergleichen" testId="group-palettes">
-        {p.paletteGrid}
-      </Group>
-    </div>
+      <button type="button" onClick={apply} disabled={!a.trim() && !b.trim()} data-testid="text-apply">Seeds ableiten</button>
+      <p className="hint warn">
+        Achtung: Der abgeleitete Seed ist keine sichere Anonymisierung. Wer den Text errät, kann ihn am Seed bestätigen.
+        Keine vertraulichen Angaben eingeben.
+      </p>
+    </fieldset>
   );
 }

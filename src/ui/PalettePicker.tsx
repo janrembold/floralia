@@ -1,120 +1,95 @@
 import { useEffect, useRef, useState } from 'react';
 import { HEX_RE } from '../engine/color';
-import { PALETTES, paletteLabel, type PaletteDef } from '../engine/palettes';
+import { CUSTOM_ROLE_LABELS, PALETTES, paletteLabel, type PaletteDef } from '../engine/palettes';
 import type { Scene } from '../engine/scene';
-import { renderSceneToCanvas } from '../render/canvas';
-import { computeLayout } from '../render/printGeometry';
+import { drawScene } from './draw';
 
-export interface PalettePickerProps {
-  mode: 'classic' | 'studio';
-  /** Palette-ID (Studio) – in Klassik die ID der indizierten Palette */
-  selected: string;
-  active: PaletteDef;
-  onSelect: (id: string) => void;
-  customColors: string[];
-  onCustomColors: (c: string[]) => void;
+export const PALETTE_IDS = [...PALETTES.map((p) => p.id), 'custom'];
+
+export function stepPalette(current: string, dir: 1 | -1): string {
+  const i = Math.max(0, PALETTE_IDS.indexOf(current));
+  return PALETTE_IDS[(i + dir + PALETTE_IDS.length) % PALETTE_IDS.length];
 }
 
-export function paletteIds(mode: 'classic' | 'studio'): string[] {
-  const ids = PALETTES.map((p) => p.id);
-  return mode === 'studio' ? [...ids, 'custom'] : ids;
-}
+const GROUPS: { kind: PaletteDef['kind']; label: string }[] = [
+  { kind: 'gem', label: 'Edelsteine (neu)' },
+  { kind: 'classic', label: 'Floralia' },
+  { kind: 'wada', label: 'Nach Sanzō Wada' },
+];
 
-export function stepPalette(mode: 'classic' | 'studio', current: string, dir: 1 | -1): string {
-  const ids = paletteIds(mode);
-  const i = Math.max(0, ids.indexOf(current));
-  return ids[(i + dir + ids.length) % ids.length];
-}
-
-export function PalettePicker(p: PalettePickerProps) {
-  const ids = paletteIds(p.mode);
-  const caption = p.active.kind === 'wada'
-    ? `Nach S. Wada · Nr. ${p.active.no}`
-    : p.active.kind === 'custom'
-      ? 'Eigene Vierfarbpalette'
-      : `Floralia · ${PALETTES.indexOf(PALETTES.find((x) => x.id === p.active.id)!) + 1} / 4`;
+export function PalettePicker(p: { selected: string; active: PaletteDef; onSelect: (id: string) => void; customColors: string[]; onCustomColors: (c: string[]) => void }) {
   return (
     <div className="palette-picker">
       <div className="palette-row">
-        <button type="button" className="icon-btn big" aria-label="Vorige Palette" onClick={() => p.onSelect(stepPalette(p.mode, p.selected, -1))}>‹</button>
-        <select aria-label="Farbwelt" value={p.selected} onChange={(e) => p.onSelect(e.target.value)} data-testid="palette-select">
-          <optgroup label="Floralia">
-            {PALETTES.filter((x) => x.kind === 'classic').map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-          </optgroup>
-          <optgroup label="Nach Sanzō Wada">
-            {PALETTES.filter((x) => x.kind === 'wada').map((x) => <option key={x.id} value={x.id}>{paletteLabel(x)}</option>)}
-          </optgroup>
-          {ids.includes('custom') ? <option value="custom">Eigene Palette</option> : null}
+        <button type="button" className="icon-btn" aria-label="Vorige Palette" onClick={() => p.onSelect(stepPalette(p.selected, -1))}>‹</button>
+        <select aria-label="Palette" value={p.selected} onChange={(e) => p.onSelect(e.target.value)} data-testid="palette-select">
+          {GROUPS.map((g) => (
+            <optgroup key={g.kind} label={g.label}>
+              {PALETTES.filter((x) => x.kind === g.kind).map((x) => <option key={x.id} value={x.id}>{paletteLabel(x)}</option>)}
+            </optgroup>
+          ))}
+          <option value="custom">Eigene Palette</option>
         </select>
-        <button type="button" className="icon-btn big" aria-label="Nächste Palette" onClick={() => p.onSelect(stepPalette(p.mode, p.selected, 1))}>›</button>
+        <button type="button" className="icon-btn" aria-label="Nächste Palette" onClick={() => p.onSelect(stepPalette(p.selected, 1))}>›</button>
       </div>
-      <div className="chips" aria-label={`Farben: ${p.active.inks.join(', ')}`}>
-        {p.active.inks.map((c, i) => <i key={i} style={{ background: c }} title={c} />)}
+      <div className="chips" title={p.active.source} aria-label={`Farben: ${p.active.inks.join(', ')}`}>
+        {p.active.inks.map((c, i) => <i key={i} style={{ background: c }} title={`${CUSTOM_ROLE_LABELS[i] ?? ''} ${c}`} />)}
       </div>
-      <p className="caption">{caption}</p>
-      {p.mode === 'studio' && p.selected === 'custom' ? <CustomPalette colors={p.customColors} onChange={p.onCustomColors} /> : null}
     </div>
   );
 }
 
-function CustomPalette({ colors, onChange }: { colors: string[]; onChange: (c: string[]) => void }) {
+export function CustomPalette({ colors, onChange }: { colors: string[]; onChange: (c: string[]) => void }) {
   const [draft, setDraft] = useState(colors);
   useEffect(() => setDraft(colors), [colors]);
-  const roles = ['Hauptfarbe', 'Begleitfarbe', 'Akzent', 'Strukturton'];
   const valid = draft.every((c) => HEX_RE.test(c));
   return (
     <fieldset className="custom-palette">
-      <legend>Eigene Vierfarbpalette</legend>
+      <legend>Eigene Palette (Papier, Struktur, Haupt, Begleit, Akzent)</legend>
       {draft.map((c, i) => (
         <label key={i} className="hex-row">
-          <span>{roles[i]}</span>
-          <input type="color" value={HEX_RE.test(c) ? c : '#000000'} aria-label={`${roles[i]} wählen`}
+          <span>{CUSTOM_ROLE_LABELS[i]}</span>
+          <input type="color" value={HEX_RE.test(c) ? c : '#000000'} aria-label={`${CUSTOM_ROLE_LABELS[i]} wählen`}
             onChange={(e) => { const d = [...draft]; d[i] = e.target.value; setDraft(d); onChange(d); }} />
-          <input type="text" value={c} maxLength={7} aria-invalid={!HEX_RE.test(c)} aria-label={`${roles[i]} als Hexwert`}
+          <input type="text" value={c} maxLength={7} aria-invalid={!HEX_RE.test(c)} aria-label={`${CUSTOM_ROLE_LABELS[i]} als Hexwert`}
             onChange={(e) => { const d = [...draft]; d[i] = e.target.value.trim(); setDraft(d); }}
             onBlur={() => valid && onChange(draft)}
             onKeyDown={(e) => e.key === 'Enter' && valid && onChange(draft)} />
         </label>
       ))}
-      {!valid ? <p className="notice notice-error" role="alert">Bitte jede Farbe als #RRGGBB angeben.</p> : <p className="hint">Die Palette wird im Projekt gespeichert.</p>}
+      {!valid ? <p className="notice notice-error" role="alert">Bitte jede Farbe als #RRGGBB angeben.</p> : <p className="hint">Die Farben werden im Projekt gespeichert. Sie verändern keine Koordinaten.</p>}
     </fieldset>
   );
 }
 
-/** Raster kleiner Vorschauen desselben Motivs in allen Paletten – erst bei Bedarf gerendert. */
-export function PaletteGrid(props: { mode: 'classic' | 'studio'; selected: string; makeScene: (id: string) => Promise<Scene | null>; onSelect: (id: string) => void; stateKey: string }) {
-  const ids = PALETTES.map((p) => p.id);
+/** Vergleichsansicht: dieselbe Geometrie in allen Paletten. Ändert weder Seed noch Projekt, bis eine Palette gewählt wird. */
+export function PaletteGrid(props: { selected: string; makeScene: (id: string) => Promise<Scene | null>; onSelect: (id: string) => void; stateKey: string; gray: boolean; kinds?: PaletteDef['kind'][] }) {
+  const kinds = props.kinds ?? ['gem', 'classic', 'wada'];
   return (
-    <div className="palette-grid">
-      {ids.map((id) => (
-        <PaletteThumb key={id} id={id} selected={id === props.selected} makeScene={props.makeScene} onSelect={props.onSelect} stateKey={props.stateKey} />
+    <div className="palette-grid" data-testid="palette-grid">
+      {PALETTES.filter((p) => kinds.includes(p.kind)).map((def) => (
+        <PaletteThumb key={def.id} def={def} selected={def.id === props.selected} makeScene={props.makeScene} onSelect={props.onSelect} stateKey={props.stateKey} gray={props.gray} />
       ))}
     </div>
   );
 }
 
-function PaletteThumb(p: { id: string; selected: boolean; makeScene: (id: string) => Promise<Scene | null>; onSelect: (id: string) => void; stateKey: string }) {
+function PaletteThumb(p: { def: PaletteDef; selected: boolean; makeScene: (id: string) => Promise<Scene | null>; onSelect: (id: string) => void; stateKey: string; gray: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const def = PALETTES.find((x) => x.id === p.id)!;
+  const [scene, setScene] = useState<Scene | null>(null);
   useEffect(() => {
     let alive = true;
-    p.makeScene(p.id).then((scene) => {
-      const c = ref.current;
-      if (!alive || !scene || !c) return;
-      const w = 240;
-      const h = Math.round((w * scene.viewport.height) / scene.viewport.width);
-      c.width = w;
-      c.height = h;
-      const layout = computeLayout(scene, { widthMm: scene.viewport.width, heightMm: scene.viewport.height, bleedMm: 0, fit: 'contain', focusX: 0.5, focusY: 0.5 });
-      renderSceneToCanvas(scene, { ctx: c.getContext('2d')!, pixelWidth: w, pixelHeight: h }, { layout, transparent: false });
-    });
+    p.makeScene(p.def.id).then((s) => alive && s && setScene(s));
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p.id, p.stateKey]);
+  }, [p.def.id, p.stateKey]);
+  useEffect(() => {
+    if (scene && ref.current) drawScene(ref.current, scene, 150, { gray: p.gray });
+  }, [scene, p.gray]);
   return (
-    <button type="button" className={'thumb' + (p.selected ? ' is-selected' : '')} aria-pressed={p.selected} onClick={() => p.onSelect(p.id)}>
-      <canvas ref={ref} width={240} height={180} aria-hidden="true" />
-      <span>{paletteLabel(def)}</span>
+    <button type="button" className={'thumb' + (p.selected ? ' is-selected' : '')} aria-pressed={p.selected} onClick={() => p.onSelect(p.def.id)}>
+      <canvas ref={ref} aria-hidden="true" />
+      <span>{paletteLabel(p.def)}</span>
     </button>
   );
 }

@@ -1,66 +1,100 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { defaultProject, historyReducer, initHistory, parseProject, ProjectError, serializeProject, validateProject } from '../../src/state/project';
+import { generate } from '../../src/engine';
+import { geometryHash } from '../../src/engine/scene';
+import {
+  defaultProject, historyReducer, initHistory, parseProject, parseProjectText, ProjectError, serializeProject, validateProject,
+} from '../../src/state/project';
+import { KIND_IDS, scene } from '../fixtures/helpers';
 
-describe('Projekt-JSON', () => {
-  it('Rundreise erhält alle Werte inklusive Palettenfarben', () => {
-    const p = defaultProject();
-    p.studio.paletteId = 'custom';
-    p.studio.customColors = ['#102030', '#405060', '#708090', '#a0b0c0'];
-    const text = serializeProject(p);
-    expect(JSON.parse(text).paletteColors.studio).toEqual(p.studio.customColors);
-    expect(parseProject(text)).toEqual(p);
-  });
+describe('Projektdatei', () => {
+  for (const kind of KIND_IDS) {
+    it(`${kind}: Rundreise speichern → laden ergibt dasselbe Bild`, () => {
+      const p = defaultProject(kind);
+      const ids = scene(kind).groups.map((g) => g.id);
+      p.settings.path = [{ x: 0.1, y: 0.2 }, { x: 0.5, y: 0.55 }, { x: 0.9, y: 0.7 }];
+      p.settings.overrides = { [ids[0]]: { pinned: true, scale: 1.4 }, [ids[1]]: { hidden: true } };
+      p.notes = 'Bahn bewusst flacher gelegt.';
+      p.review[1] = { state: 'geprueft', comment: 'eigene Komposition' };
+      p.variants.push({ id: 'v1', name: 'erste', settings: { ...p.settings, seed: 5 } });
+      const back = parseProject(serializeProject(p));
+      expect(back).toEqual(p);
+      expect(geometryHash(generate({ settings: back.settings }))).toBe(geometryHash(generate({ settings: p.settings })));
+    });
 
-  it('beschädigte Dateien und unbekannte Versionen liefern klare Fehler', () => {
-    expect(() => parseProject('{kaputt')).toThrow(/beschädigt/);
-    expect(() => parseProject('[]')).toThrow(ProjectError);
-    const p = JSON.parse(serializeProject(defaultProject()));
-    expect(() => validateProject({ ...p, schema: 99 })).toThrow(/Unbekannte Projektversion 99/);
-    expect(() => validateProject({ ...p, generatorVersion: '7.0.0' })).toThrow(/Generatorversion 7\.0\.0/);
-    expect(() => validateProject({ ...p, studio: { ...p.studio, params: { ...p.studio.params, depth: 12 } } })).toThrow(/depth = 12/);
-    expect(() => validateProject({ ...p, studio: { ...p.studio, customColors: ['#zzz', '#000000', '#000000', '#000000'] } })).toThrow(/#RRGGBB/);
-    expect(() => validateProject({ ...p, classic: { ...p.classic, seed: 1.5 } })).toThrow(/ganze Zahl/);
-  });
-});
+    it(`${kind}: alle Gruppen-IDs sind als Eingriff speicherbar`, () => {
+      const p = defaultProject(kind);
+      p.settings.overrides = Object.fromEntries(scene(kind).groups.map((g) => [g.id, { scale: 1.1 }]));
+      expect(() => parseProject(serializeProject(p))).not.toThrow();
+    });
+  }
 
-describe('Verlauf', () => {
-  it('ein abgeschlossener Schiebereglerzug ist genau ein Eintrag', () => {
-    const p0 = defaultProject();
-    let h = initHistory(p0);
-    for (let v = 60; v <= 90; v++) {
-      h = historyReducer(h, { type: 'preview', project: { ...h.present, studio: { ...h.present.studio, params: { ...h.present.studio.params, bloomAmount: v } } } });
+  it('beschädigte Dateien werden verständlich abgelehnt', () => {
+    const good = JSON.parse(serializeProject(defaultProject('sonne')));
+    const cases: [string, string | object][] = [
+      ['kein JSON', '{"format": "floralia-projekt",'],
+      ['leer', ''],
+      ['falsches Format', { ...good, format: 'etwas' }],
+      ['Schema 7', { ...good, schema: 7 }],
+      ['NaN-Seed', { ...good, settings: { ...good.settings, seed: 'NaN' } }],
+      ['Regler außerhalb', { ...good, settings: { ...good.settings, params: { ...good.settings.params, branchAmount: 300 } } }],
+      ['sechs Bahnpunkte', { ...good, settings: { ...good.settings, path: Array.from({ length: 6 }, () => ({ x: 0.5, y: 0.5 })) } }],
+      ['ein Bahnpunkt', { ...good, settings: { ...good.settings, path: [{ x: 0.5, y: 0.5 }] } }],
+      ['falsche Farbe', { ...good, settings: { ...good.settings, customColors: ['red', '#000000', '#000000', '#000000', '#000000'] } }],
+      ['unbekannte Palette', { ...good, settings: { ...good.settings, paletteId: 'xyz' } }],
+      ['andere Geometrie', { ...good, algorithm: 'geo-1.0' }],
+      ['Skalierung zu groß', { ...good, settings: { ...good.settings, overrides: { p1: { scale: 9 } } } }],
+      ['Bildtyp unbekannt', { ...good, settings: { ...good.settings, kind: 'klassik' } }],
+    ];
+    for (const [name, c] of cases) {
+      const text = typeof c === 'string' ? c : JSON.stringify(c);
+      expect(() => parseProjectText(text), name).toThrow(ProjectError);
     }
+  });
+
+  it('Altprojekt (Schema 1) wird als Kopie übernommen und erklärt', () => {
+    for (const f of ['referenzprojekt-studio.json', 'referenzprojekt-klassik.json', 'referenzprojekt-studio-wada-339.json']) {
+      const text = readFileSync(`archiv/generator-1/outputs/${f}`, 'utf8');
+      const r = parseProjectText(text);
+      expect(r.migration, f).toBeDefined();
+      expect(r.migration!.fromSchema).toBe(1);
+      expect(r.migration!.adopted.length).toBeGreaterThan(0);
+      expect(r.project.schema).toBe(2);
+      expect(r.project.migratedFrom).toBeDefined();
+      expect(() => validateProject(JSON.parse(serializeProject(r.project)))).not.toThrow();
+      // lokaler Speicher akzeptiert Altprojekte nicht stillschweigend
+      expect(() => parseProject(text)).toThrow(ProjectError);
+      // Quelle unverändert
+      expect(readFileSync(`archiv/generator-1/outputs/${f}`, 'utf8')).toBe(text);
+    }
+    const kl = parseProjectText(readFileSync('archiv/generator-1/outputs/referenzprojekt-klassik.json', 'utf8'));
+    expect(kl.migration!.dropped.join(' ')).toMatch(/Klassik/);
+  });
+
+  it('Verlauf: Zug ergibt einen Eintrag, Rückgängig/Wiederholen', () => {
+    const p0 = defaultProject('mineral');
+    let h = initHistory(p0);
+    for (let v = 10; v <= 50; v += 10) h = historyReducer(h, { type: 'preview', project: { ...p0, settings: { ...p0.settings, params: { ...p0.settings.params, branchAmount: v } } } });
     h = historyReducer(h, { type: 'commit' });
     expect(h.past.length).toBe(1);
-    expect(h.present.studio.params.bloomAmount).toBe(90);
+    expect(h.present.settings.params.branchAmount).toBe(50);
+    h = historyReducer(h, { type: 'set', project: { ...h.present, settings: { ...h.present.settings, paletteId: 'madeira' } } });
+    expect(h.past.length).toBe(2);
     h = historyReducer(h, { type: 'undo' });
-    expect(h.present).toEqual(p0);
+    expect(h.present.settings.paletteId).toBe('turmalin');
+    h = historyReducer(h, { type: 'undo' });
+    expect(h.present.settings.params.branchAmount).toBe(p0.settings.params.branchAmount);
     h = historyReducer(h, { type: 'redo' });
-    expect(h.present.studio.params.bloomAmount).toBe(90);
+    expect(h.present.settings.params.branchAmount).toBe(50);
   });
 
-  it('Rückgängig während eines Zugs schließt ihn zuerst ab; unveränderte Züge erzeugen keinen Eintrag', () => {
-    const p0 = defaultProject();
-    let h = initHistory(p0);
-    h = historyReducer(h, { type: 'preview', project: p0 });
-    h = historyReducer(h, { type: 'commit' });
-    expect(h.past.length).toBe(0);
-    const p1 = { ...p0, mode: 'classic' as const };
-    h = historyReducer(h, { type: 'set', project: p1 });
-    h = historyReducer(h, { type: 'preview', project: { ...p1, classic: { ...p1.classic, alpha: 10 } } });
-    h = historyReducer(h, { type: 'undo' });
-    expect(h.present).toEqual(p1);
-    h = historyReducer(h, { type: 'undo' });
-    expect(h.present).toEqual(p0);
-  });
-
-  it('Moduswechsel bewahrt die Einstellungen beider Modi', () => {
-    const p = defaultProject();
-    p.classic.alpha = 12;
-    p.studio.params.nesting = 4;
-    const c = { ...p, mode: 'classic' as const };
-    const back = { ...c, mode: 'studio' as const };
-    expect(back.classic.alpha).toBe(12);
-    expect(back.studio.params.nesting).toBe(4);
+  it('Palettenwechsel behält manuelle Eingriffe', () => {
+    const p = defaultProject('begegnung');
+    p.settings.emphasis = { x: 0.3, y: 0.6 };
+    p.settings.overrides = { 'paar1-a': { scale: 1.5 } };
+    const q = { ...p, settings: { ...p.settings, paletteId: 'alexandrit' } };
+    expect(q.settings.emphasis).toEqual(p.settings.emphasis);
+    const a = generate({ settings: p.settings }), b = generate({ settings: q.settings });
+    expect(geometryHash(a)).toBe(geometryHash(b));
   });
 });

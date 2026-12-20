@@ -1,13 +1,12 @@
-import { generateClassic, type ClassicSettings } from './classic';
-import { generateComposite } from './studio';
-import type { StudioSettings } from './params';
+import { generateScene } from './generate';
+import type { Settings } from './params';
 import type { Scene } from './scene';
 
-export type GenerateRequest = { mode: 'classic'; classic: ClassicSettings } | { mode: 'studio'; studio: StudioSettings };
+export type GenerateRequest = { settings: Settings };
 
-/** Projektzustand → Geometrie → Farbzuweisung → geordnete Szene. Eine verbindliche Szene je Zustand. */
-export function generateScene(req: GenerateRequest): Scene {
-  return req.mode === 'classic' ? generateClassic(req.classic) : generateComposite(req.studio);
+/** Projektzustand → geordnete Szene. Eine verbindliche Szene je Zustand. */
+export function generate(req: GenerateRequest): Scene {
+  return generateScene(req.settings);
 }
 
 export function requestKey(req: GenerateRequest): string {

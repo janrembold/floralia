@@ -12,6 +12,8 @@ export interface ExportDialogProps {
   getScene: () => Promise<Scene | null>;
   onChange: (e: ExportSettings) => void;
   onFocus?: (fx: number, fy: number) => void;
+  /** blasse Hintergrundlinien getrennt schalten (verändert die Szene, nicht die Geometrie des Hauptmotivs) */
+  onBackground?: (v: boolean) => void;
   onClose: () => void;
 }
 
@@ -42,7 +44,7 @@ export function ExportDialog(p: ExportDialogProps) {
     let alive = true;
     p.getScene().then((s) => alive && setScene(s));
     return () => { alive = false; };
-  }, [p.getScene]);
+  }, [p.getScene, p.project.settings]);
 
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
@@ -140,7 +142,7 @@ export function ExportDialog(p: ExportDialogProps) {
     if (!s) return setStatus('Keine gültige Szene – Export nicht möglich.');
     const res = buildSvg(p.project, s);
     download(new Blob([res.svg], { type: 'image/svg+xml;charset=utf-8' }), res.filename);
-    setStatus(`Gespeichert: ${res.filename} · ${res.circles.toLocaleString('de-DE')} Kreise, ${(res.paths + res.lines).toLocaleString('de-DE')} Astformen`);
+    setStatus(`Gespeichert: ${res.filename} · ${res.circles.toLocaleString('de-DE')} Kreise, ${(res.paths + res.lines + res.curves).toLocaleString('de-DE')} Linien und Astformen`);
   };
 
   const savePng = async () => {
@@ -244,7 +246,7 @@ export function ExportDialog(p: ExportDialogProps) {
               {aspectDiffers ? (
                 <p className="notice" role="status">
                   Endformat {formatAspect.toLocaleString('de-DE', { maximumFractionDigits: 3 })} : 1 weicht vom Motiv {sceneAspect.toLocaleString('de-DE', { maximumFractionDigits: 3 })} : 1 ab.
-                  {layout && e.fit === 'cover' ? ` Beim füllenden Beschnitt entfallen ${Math.round(layout.croppedShare * 100)} % des Motivs.` : ''}
+                  {layout && e.fit === 'cover' ? ` Beim füllenden Beschnitt (ein gemeinsamer Maßstab) entfallen ${Math.round(layout.croppedShare * 100)} % des Motivs.` : ''}
                   {layout && e.fit === 'contain' ? ` Beim Einpassen entstehen Ränder von ${mm((layout.margins.left + layout.margins.right) / 2 * layout.mmPerUnit, 1)} links/rechts und ${mm((layout.margins.top + layout.margins.bottom) / 2 * layout.mmPerUnit, 1)} oben/unten.` : ''}
                 </p>
               ) : <p className="hint">Endformat und Motiv haben dasselbe Seitenverhältnis.</p>}
@@ -252,12 +254,12 @@ export function ExportDialog(p: ExportDialogProps) {
                 <button type="button" role="radio" aria-checked={e.fit === 'cover'} onClick={() => set({ fit: 'cover' })}>Füllend beschneiden</button>
                 <button type="button" role="radio" aria-checked={e.fit === 'contain'} onClick={() => set({ fit: 'contain' })}>Vollständig einpassen</button>
               </div>
-              {e.fit === 'cover' && aspectDiffers && p.project.mode === 'studio' && p.onFocus ? (
+              {e.fit === 'cover' && aspectDiffers && p.onFocus ? (
                 <div className="field-row">
                   <label className="field"><span>Fokus waagerecht</span>
-                    <input type="range" min={0} max={1} step={0.01} value={p.project.studio.focusX} onChange={(ev) => p.onFocus!(+ev.target.value, p.project.studio.focusY)} /></label>
+                    <input type="range" min={0} max={1} step={0.01} value={p.project.settings.focusX} onChange={(ev) => p.onFocus!(+ev.target.value, p.project.settings.focusY)} /></label>
                   <label className="field"><span>Fokus senkrecht</span>
-                    <input type="range" min={0} max={1} step={0.01} value={p.project.studio.focusY} onChange={(ev) => p.onFocus!(p.project.studio.focusX, +ev.target.value)} /></label>
+                    <input type="range" min={0} max={1} step={0.01} value={p.project.settings.focusY} onChange={(ev) => p.onFocus!(p.project.settings.focusX, +ev.target.value)} /></label>
                 </div>
               ) : null}
             </fieldset>
@@ -268,7 +270,10 @@ export function ExportDialog(p: ExportDialogProps) {
                 <button type="button" role="radio" aria-checked={!e.transparent} onClick={() => set({ transparent: false })}>Papier mit exportieren</button>
                 <button type="button" role="radio" aria-checked={e.transparent} onClick={() => set({ transparent: true })}>Transparenter Hintergrund</button>
               </div>
-              <p className="hint">Transparent entfernt nur die Papierfläche. Die blasse Vegetation schaltest du im Inspektor unter „Tiefe“ getrennt ab.</p>
+              {p.onBackground ? (
+                <label><input type="checkbox" checked={p.project.settings.showBackground} onChange={(ev) => p.onBackground!(ev.target.checked)} data-testid="export-background" /> Blasse Hintergrundlinien mit exportieren</label>
+              ) : null}
+              <p className="hint">Transparent entfernt nur die Papierfläche. Hintergrundlinien und Hauptmotiv liegen in getrennten, benannten Ebenen.</p>
             </fieldset>
 
             <fieldset>

@@ -1,36 +1,31 @@
 /**
- * Verbindliche Szenenbeschreibung. Beide Renderer (Canvas und SVG) lesen
+ * Verbindliche, geordnete Szene. Vorschau (Canvas), PNG und SVG lesen
  * ausschließlich diese Struktur. Alle Zahlen sind endliche logische Einheiten.
+ * Hilfsobjekte (Bahn, Griffe, Gruppenumrisse) liegen in `guides` und `groups`
+ * und werden nie gezeichnet oder exportiert.
  */
 
-export const SCENE_VERSION = 1;
+export const SCENE_VERSION = 2;
 
-export type BaseLayerId =
-  | 'classic-light'
-  | 'classic-smoke'
-  | 'classic-main'
-  | 'silhouette'
-  | 'smoke'
-  | 'branches'
-  | 'blossoms'
-  | 'foreground';
-
-/** Bei mehreren Pflanzen erhält jede Pflanze eigene Ebenen: p{Pflanzen-ID}-{Ebene}. */
-export type LayerId = BaseLayerId | `p${number}-${BaseLayerId}`;
+export type LayerId = string;
 
 export interface LayerInfo {
   id: LayerId;
   /** Deutscher Name für Ebenenpanels in Vektoreditoren. */
   label: string;
-  /** Zuordnung für die Auswahl: Hintergrund oder Hauptbaum. */
+  /** Auswahl im Vektoreditor: Hintergrund oder Hauptmotiv. */
   group: 'background' | 'main';
 }
 
-export interface CircleCmd {
-  kind: 'circle';
+interface Base {
   id: string;
   layer: LayerId;
+  /** Gruppe oder Ast, zu dem das Element gehört (stabile ID) */
   parent?: string;
+}
+
+export interface CircleCmd extends Base {
+  kind: 'circle';
   cx: number;
   cy: number;
   r: number;
@@ -41,11 +36,8 @@ export interface CircleCmd {
   strokeWidth: number;
 }
 
-export interface LineCmd {
+export interface LineCmd extends Base {
   kind: 'line';
-  id: string;
-  layer: LayerId;
-  parent?: string;
   x1: number;
   y1: number;
   x2: number;
@@ -55,21 +47,27 @@ export interface LineCmd {
   strokeWidth: number;
 }
 
-/** Geschlossenes, gefülltes Astpolygon (verjüngte Silhouette). */
-export interface PolygonCmd {
+/** Offene Kurve aus kubischen Bézierstücken: x0,y0, dann je Stück c1x,c1y,c2x,c2y,x,y. Nur Kontur. */
+export interface CurveCmd extends Base {
+  kind: 'curve';
+  points: number[];
+  stroke: string;
+  strokeOpacity: number;
+  strokeWidth: number;
+}
+
+/** Geschlossene, gefüllte Fläche (verjüngte Astsilhouette). */
+export interface PolygonCmd extends Base {
   kind: 'polygon';
-  id: string;
-  layer: LayerId;
-  parent?: string;
   /** x0,y0,x1,y1,… */
   points: number[];
   fill: string;
   fillOpacity: number;
-  /** Schmalste Breite der Silhouette in logischen Einheiten (für die Druckvorprüfung). */
+  /** Schmalste Breite der Silhouette in logischen Einheiten (Druckvorprüfung). */
   minWidth: number;
 }
 
-export type DrawCmd = CircleCmd | LineCmd | PolygonCmd;
+export type DrawCmd = CircleCmd | LineCmd | CurveCmd | PolygonCmd;
 
 /** Abbildung logischer Motivkoordinaten: x' = x * scale + tx, y' = y * scale + ty. */
 export interface ArtTransform {
@@ -79,24 +77,57 @@ export interface ArtTransform {
 }
 
 export interface SceneStats {
+  /** aktive Äste bzw. Verbindungslinien */
   activeBranches: number;
-  mainBlossoms: number;
+  /** aktive Kreisgruppen */
+  groups: number;
   circles: number;
-  /** Kreise mit Füllung oder Kontur, die tatsächlich sichtbar sein können. */
+  /** Kreise mit Füllung oder Kontur, die tatsächlich sichtbar sein können */
   visibleCircles: number;
+  /** am geschützten Freiraum verkleinerte oder entfallene Kreise */
+  limitedCircles: number;
 }
+
+/** Auswählbare Kreisgruppe (nur für die Oberfläche, nicht gezeichnet). */
+export interface GroupInfo {
+  id: string;
+  cx: number;
+  cy: number;
+  r: number;
+  /** Anzahl Kreise der Gruppe, die am Freiraum begrenzt wurden */
+  limited: number;
+  pinned: boolean;
+  scale: number;
+  /** IDs aktiver Nachbargruppen, mit denen sich die Gruppe nach Skalierung überschneidet */
+  overlaps: string[];
+}
+
+/** Hilfsgeometrie für Griffe und die gestrichelte Bahn in der Vorschau. Nie im Export. */
+export interface Guides {
+  /** Mittellinie der Bahn: x,y,halbe Breite je Punkt */
+  path: number[];
+  handles: { role: HandleRole; index: number; x: number; y: number }[];
+  /** Verschiebung der Bahngriffe gegenüber den gespeicherten Bahnpunkten (normalisiert; Begegnung: Feldverhältnis) */
+  pathOffset: { x: number; y: number };
+  /** Griffe aus Benutzereingaben (true) oder automatisch aus dem Seed (false) */
+  manual: Record<HandleRole, boolean>;
+}
+
+export type HandleRole = 'bahn' | 'start' | 'startB' | 'zentrum' | 'schwerpunkt';
 
 export interface Scene {
   version: number;
   generator: string;
-  mode: 'classic' | 'studio';
+  kind: string;
   viewport: { width: number; height: number };
   paper: string;
   transform: ArtTransform;
   layers: LayerInfo[];
   commands: DrawCmd[];
   stats: SceneStats;
-  /** Hinweise für die Oberfläche, z. B. warum keine Blüten sichtbar sind. */
+  groups: GroupInfo[];
+  guides: Guides;
+  /** Hinweise für die Oberfläche */
   notes: string[];
 }
 
@@ -104,7 +135,7 @@ export function applyTransform(t: ArtTransform, x: number, y: number): [number, 
   return [x * t.scale + t.tx, y * t.scale + t.ty];
 }
 
-/** Geometrie-Fingerabdruck: IDs, Koordinaten, Radien, Ebenen – ohne Farben und Deckkraft. */
+/** Geometrie-Fingerabdruck: IDs, Ebenen, Koordinaten, Radien – ohne Farben, Deckkraft und Strichstärken. */
 export function geometryHash(scene: Scene): string {
   let h = 0x811c9dc5;
   const feed = (s: string) => {
@@ -116,12 +147,15 @@ export function geometryHash(scene: Scene): string {
   const n = (v: number) => feed(v.toFixed(6) + ',');
   n(scene.viewport.width);
   n(scene.viewport.height);
+  n(scene.transform.scale);
+  n(scene.transform.tx);
+  n(scene.transform.ty);
   for (const c of scene.commands) {
     feed(c.id + c.layer + (c.parent ?? ''));
     if (c.kind === 'circle') {
-      n(c.cx); n(c.cy); n(c.r); n(c.strokeWidth);
+      n(c.cx); n(c.cy); n(c.r);
     } else if (c.kind === 'line') {
-      n(c.x1); n(c.y1); n(c.x2); n(c.y2); n(c.strokeWidth);
+      n(c.x1); n(c.y1); n(c.x2); n(c.y2);
     } else {
       for (const p of c.points) n(p);
     }
@@ -144,6 +178,7 @@ export function assertFiniteScene(scene: Scene): void {
       bad(c.strokeWidth, 'stroke-width', c.id);
     } else {
       for (const p of c.points) bad(p, 'point', c.id);
+      if (c.kind === 'curve') bad(c.strokeWidth, 'stroke-width', c.id);
     }
   }
 }

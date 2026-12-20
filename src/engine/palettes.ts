@@ -1,35 +1,69 @@
-import { HEX_RE, hexToOklch, mixClassic, mixOklab, oklchToHex } from './color';
+import { HEX_RE, hexToOklch, mixOklab, oklchToHex } from './color';
 
 /**
- * Zwölf Farbwelten: vier klassische Reihen (je zehn Töne) und acht
- * Vierergruppen nach Sanzō Wada (digitale Näherungen, deutsche Arbeitstitel).
- * Referenz: https://wadacolors.com/combinations/{nummer}/ – alle Werte liegen lokal vor.
+ * Farbwelten.
+ *
+ * - Sechs neue Edelstein-Welten (Turmalin, Mondstein, Saphir & Kupfer, Madeira,
+ *   Alexandrit, Padparadscha). Ihre sRGB-Werte sind gestalterische Ausgangswerte
+ *   aus dem Änderungsauftrag für Floralia Studio 2.0 und wurden eigens für die
+ *   drei Startmotive definiert. Jede Zeile ist eine zusammengehörige Welt.
+ * - Die zwölf bisherigen Farbwelten bleiben wählbar: vier Floralia-Reihen
+ *   (eigene Werte aus Generator 1) und acht Vierergruppen nach Sanzō Wada
+ *   (digitale Näherungen, deutsche Arbeitstitel). Quelle der Wada-Werte:
+ *   https://wadacolors.com/combinations/{nummer}/ – alle Werte liegen lokal vor.
  */
+
+export type PaletteKind = 'gem' | 'classic' | 'wada' | 'custom';
+
+export interface PaletteRoles {
+  /** Papier. Bei älteren Welten aus der Papierbasis abgeleitet. */
+  paper: string;
+  structure: string;
+  main: string;
+  companion: string;
+  accent: string;
+}
 
 export interface PaletteDef {
   id: string;
   name: string;
-  kind: 'classic' | 'wada' | 'custom';
+  kind: PaletteKind;
   /** Wada-Nummer */
   no?: number;
-  /** Vier Grundfarben (Wada) bzw. vier Anzeige-Farbfelder (klassische Reihen). */
+  /** Anzeige-Farbfelder */
   inks: string[];
-  /** Zehnerreihe, nur für klassische Reihen. */
-  row?: string[];
-  /** Bewusste Rollenzuordnung für Studio. */
-  roles: { main: string; companion: string; accent: string; structure: string; paperBase: string };
+  roles: PaletteRoles;
+  /** Herkunft der Farbwerte */
+  source: string;
 }
 
-const row = (s: string) => s.split(' ').map((b) => '#' + b);
+const hexes = (s: string) => s.split(' ').map((b) => '#' + b.toLowerCase());
 
-export const CLASSIC_ROWS: string[][] = [
-  row('210f1b 510e22 92142a c42d33 d84b67 e57681 eb998b f5b69a f9d7c3 fff2dc'),
-  row('10162e 182e57 214682 3566a0 4488a6 83b1c2 97c1bc c4d7cc eedac2 fff9ea'),
-  row('2b1d21 632622 95301a c35423 df8021 e7a139 e8b969 e4cf9c fae2af fff4de'),
-  row('171418 29262a 383539 555155 706f6d 918e89 afa9a4 cac5bc e8e4de fffaf4'),
+const GEM_SOURCE = 'Floralia Studio 2.0, Änderungsauftrag (gestalterische Ausgangswerte, eigens definiert)';
+
+/** Papier · Struktur · Haupt · Begleit · Akzent */
+const GEMS: [string, string, string][] = [
+  ['turmalin', 'Turmalin', 'F3F1E6 163D39 14796E 85B69C AE345B'],
+  ['mondstein', 'Mondstein', '172237 91A7BE DAE8E7 8F9AC6 F1B66C'],
+  ['saphir-kupfer', 'Saphir & Kupfer', 'F5F0E5 182E48 285B88 BE6945 D8A453'],
+  ['madeira', 'Madeira', 'F7EDD8 4E2E2B B65421 E4A632 467675'],
+  ['alexandrit', 'Alexandrit', 'ECEDE5 243942 326D65 765581 CF8875'],
+  ['padparadscha', 'Padparadscha', 'F9F0E8 583943 CA5864 EE9A69 547778'],
 ];
-export const CLASSIC_PAPERS = ['#e1d6cb', '#e2e4e0', '#efe3ce', '#e8e5de'];
-export const CLASSIC_RINGS_MAIN = ['#155f68', '#163961', '#712041', '#9b5725', '#335835', '#2c1622'];
+
+const CLASSIC_ROWS: string[][] = [
+  hexes('210f1b 510e22 92142a c42d33 d84b67 e57681 eb998b f5b69a f9d7c3 fff2dc'),
+  hexes('10162e 182e57 214682 3566a0 4488a6 83b1c2 97c1bc c4d7cc eedac2 fff9ea'),
+  hexes('2b1d21 632622 95301a c35423 df8021 e7a139 e8b969 e4cf9c fae2af fff4de'),
+  hexes('171418 29262a 383539 555155 706f6d 918e89 afa9a4 cac5bc e8e4de fffaf4'),
+];
+const CLASSIC_PAPERS = ['#e1d6cb', '#e2e4e0', '#efe3ce', '#e8e5de'];
+const CLASSIC: [string, string, number, PaletteRoles][] = [
+  ['kamelie', 'Kamelie', 0, { paper: CLASSIC_PAPERS[0], main: '#c42d33', companion: '#eb998b', accent: '#510e22', structure: '#210f1b' }],
+  ['indigo', 'Indigo', 1, { paper: CLASSIC_PAPERS[1], main: '#3566a0', companion: '#97c1bc', accent: '#eedac2', structure: '#10162e' }],
+  ['herbstgold', 'Herbstgold', 2, { paper: CLASSIC_PAPERS[2], main: '#c35423', companion: '#e7a139', accent: '#632622', structure: '#2b1d21' }],
+  ['tusche', 'Tusche', 3, { paper: CLASSIC_PAPERS[3], main: '#555155', companion: '#afa9a4', accent: '#29262a', structure: '#171418' }],
+];
 
 const WADA: [number, string, string][] = [
   [241, 'Kaki & Schiefer', 'DB3815 FFF3B2 D0B16C 527177'],
@@ -41,8 +75,7 @@ const WADA: [number, string, string][] = [
   [330, 'Meeresnebel', 'CED19B C8E7E9 A2B2CD 008F97'],
   [339, 'Abend am Hafen', 'DCAB77 D86310 B0CFD7 373F68'],
 ];
-
-/** Studio-Rollen je Wada-Kombination: [Haupt, Begleit, Akzent, Struktur, Papierbasis] als Index in die vier Farben. */
+/** Rollen je Wada-Kombination: [Haupt, Begleit, Akzent, Struktur, Papierbasis] als Index in die vier Farben (aus Generator 1 übernommen). */
 const WADA_ROLES: Record<number, [number, number, number, number, number]> = {
   241: [0, 2, 3, 3, 1],
   256: [1, 0, 2, 3, 0],
@@ -54,112 +87,79 @@ const WADA_ROLES: Record<number, [number, number, number, number, number]> = {
   339: [1, 0, 2, 3, 2],
 };
 
+/** Papier älterer Welten: Papierbasis zu 72 % zu warmem Weiß gemischt (wie Generator 1). */
+const derivePaper = (base: string) => mixOklab(base, '#fff9ee', 0.72);
+
 export const PALETTES: PaletteDef[] = [
-  {
-    id: 'kamelie', name: 'Kamelie', kind: 'classic', row: CLASSIC_ROWS[0],
-    inks: [0, 3, 5, 8].map((i) => CLASSIC_ROWS[0][i]),
-    roles: { main: '#c42d33', companion: '#eb998b', accent: '#510e22', structure: '#210f1b', paperBase: CLASSIC_PAPERS[0] },
-  },
-  {
-    id: 'indigo', name: 'Indigo', kind: 'classic', row: CLASSIC_ROWS[1],
-    inks: [0, 3, 5, 8].map((i) => CLASSIC_ROWS[1][i]),
-    roles: { main: '#3566a0', companion: '#97c1bc', accent: '#eedac2', structure: '#10162e', paperBase: CLASSIC_PAPERS[1] },
-  },
-  {
-    id: 'herbstgold', name: 'Herbstgold', kind: 'classic', row: CLASSIC_ROWS[2],
-    inks: [0, 3, 5, 8].map((i) => CLASSIC_ROWS[2][i]),
-    roles: { main: '#c35423', companion: '#e7a139', accent: '#632622', structure: '#2b1d21', paperBase: CLASSIC_PAPERS[2] },
-  },
-  {
-    id: 'tusche', name: 'Tusche', kind: 'classic', row: CLASSIC_ROWS[3],
-    inks: [0, 3, 5, 8].map((i) => CLASSIC_ROWS[3][i]),
-    roles: { main: '#555155', companion: '#afa9a4', accent: '#29262a', structure: '#171418', paperBase: CLASSIC_PAPERS[3] },
-  },
+  ...GEMS.map(([id, name, hex]): PaletteDef => {
+    const [paper, structure, main, companion, accent] = hexes(hex);
+    return { id, name, kind: 'gem', inks: [paper, structure, main, companion, accent], roles: { paper, structure, main, companion, accent }, source: GEM_SOURCE };
+  }),
+  ...CLASSIC.map(([id, name, row, roles]): PaletteDef => ({
+    id, name, kind: 'classic', inks: [0, 3, 5, 8].map((i) => CLASSIC_ROWS[row][i]), roles, source: 'Floralia Generator 1 (eigene Farbreihe)',
+  })),
   ...WADA.map(([no, name, hex]): PaletteDef => {
-    const inks = hex.split(' ').map((v) => '#' + v);
+    const inks = hexes(hex);
     const [m, c, a, s, p] = WADA_ROLES[no];
     return {
       id: 'wada-' + no, name, kind: 'wada', no, inks,
-      roles: { main: inks[m], companion: inks[c], accent: inks[a], structure: inks[s], paperBase: inks[p] },
+      roles: { main: inks[m], companion: inks[c], accent: inks[a], structure: inks[s], paper: derivePaper(inks[p]) },
+      source: `Digitale Näherung nach Sanzō Wada, A Dictionary of Color Combinations, Nr. ${no} (https://wadacolors.com/combinations/${no}/)`,
     };
   }),
 ];
+
+export const NEUTRAL_PALETTE_ID = 'tusche';
 
 export function paletteLabel(p: PaletteDef): string {
   return p.kind === 'wada' ? `${p.name} · ${p.no}` : p.name;
 }
 
-export function paletteIndex(id: string): number {
-  return PALETTES.findIndex((p) => p.id === id);
-}
+export const CUSTOM_ROLE_LABELS = ['Papier', 'Struktur', 'Hauptfarbe', 'Begleitfarbe', 'Akzent'] as const;
+export const CUSTOM_DEFAULT = ['#f4efe6', '#2a2630', '#3e6f8e', '#c98a5a', '#b5344c'];
 
-export function makeCustomPalette(colors: string[], name = 'Eigene Palette'): PaletteDef {
-  if (colors.length !== 4 || !colors.every((c) => HEX_RE.test(c))) {
-    throw new Error('Eine eigene Palette braucht genau vier Farben im Format #RRGGBB.');
+export function makeCustomPalette(colors: string[]): PaletteDef {
+  if (colors.length !== 5 || !colors.every((c) => HEX_RE.test(c))) {
+    throw new Error('Eine eigene Palette braucht genau fünf Farben im Format #RRGGBB (Papier, Struktur, Haupt, Begleit, Akzent).');
   }
-  const inks = colors.map((c) => c.toLowerCase());
-  // Struktur = dunkelste Farbe, Papier = hellste Farbe
-  const byL = [...inks].sort((a, b) => hexToOklch(a)[0] - hexToOklch(b)[0]);
-  return {
-    id: 'custom', name, kind: 'custom', inks,
-    roles: { main: inks[0], companion: inks[1], accent: inks[2], structure: byL[0], paperBase: byL[3] },
-  };
+  const [paper, structure, main, companion, accent] = colors.map((c) => c.toLowerCase());
+  return { id: 'custom', name: 'Eigene Palette', kind: 'custom', inks: [paper, structure, main, companion, accent], roles: { paper, structure, main, companion, accent }, source: 'vom Nutzer festgelegt' };
+}
+
+export function resolvePalette(paletteId: string, customColors: string[]): PaletteDef {
+  if (paletteId === 'custom') return makeCustomPalette(customColors);
+  return PALETTES.find((p) => p.id === paletteId) ?? PALETTES[0];
 }
 
 /* ------------------------------------------------------------------ */
-/* Klassik: exakte Farbableitung der Referenz                          */
+/* Aufgelöste Farben: Tonleitern in OKLCH                              */
 /* ------------------------------------------------------------------ */
 
-export interface ClassicColors {
+export interface ResolvedColors {
   paper: string;
-  ink: string;
-  light: string;
-  /** colors[0..3] klassische Reihen, colors[idx] ggf. Wada-Reihe */
-  colors: string[][];
-  set: { inks: string[] } | null;
+  structure: string;
+  /** feine Linienfarbe für Hintergrundlinien */
+  faint: string;
+  /** Tonleitern 0 = tief … 10 = hell, je Rolle */
+  main: string[];
+  companion: string[];
+  accent: string[];
+  /** true bei dunklem Papier (Mondstein): helle Töne tragen das Bild */
+  darkPaper: boolean;
 }
 
-export function classicColors(idx: number): ClassicColors {
-  const def = PALETTES[idx];
-  const set = def.kind === 'wada' ? { inks: def.inks } : null;
-  const inks = set?.inks;
-  const paperSet = set ? mixClassic(inks![2], '#fff9ee', 0.77) : null;
-  const ink = set ? mixClassic(inks![3], '#171421', 0.68) : '#221d23';
-  const light = set ? mixClassic(paperSet!, '#ffffff', 0.8) : '#fff9ec';
-  const paper = paperSet || CLASSIC_PAPERS[idx];
-  const colors: string[][] = CLASSIC_ROWS.map((r) => [...r]);
-  if (set) {
-    const [a, b, d] = inks!;
-    colors[idx] = [ink, mixClassic(ink, a, 0.5), a, a, mixClassic(a, b, 0.42), b, d, d, mixClassic(d, paperSet!, 0.46), light];
-    colors[3] = colors[3].map((_, i) => mixClassic(ink, paperSet!, i / 10));
-  }
-  return { paper, ink, light, colors, set };
-}
-
-/* ------------------------------------------------------------------ */
-/* Studio: Rollen, Tonleitern in OKLCH                                 */
-/* ------------------------------------------------------------------ */
-
-export interface StudioColors {
-  paper: string;
-  ink: string;
-  /** Rauchgrau: stark entsättigter Mittelton aus Papier und Tinte */
-  smoke: string;
-  smokeRing: string;
-  /** Sehr helle Silhouette */
-  silhouette: string;
-  /** Tonleitern je Familie: 0 Haupt, 1 Begleit, 2 Akzent; Index 0 = tief, 10 = hell */
-  ramps: string[][];
-  /** Konturfarben je Familie */
-  rings: string[][];
-}
-
-function ramp(base: string, paperL: number): string[] {
+/**
+ * Tonleiter um eine Grundfarbe. Interpolation in OKLCH; außerhalb des
+ * sRGB-Gamuts reduziert oklchToHex nur die Sättigung. Index 5 ist die
+ * Grundfarbe selbst (bis auf Gamut-Rundung). Die Enden halten Abstand zum
+ * Papier, damit auch der hellste bzw. dunkelste Ton sichtbar bleibt.
+ */
+function ramp(base: string, paperL: number, dark: boolean): string[] {
   const [Lb, Cb, h] = hexToOklch(base);
-  // Hellstes Ende bleibt sichtbar vom Papier getrennt (mindestens 0,07 L Abstand)
-  const Lmax = Math.min(0.94, paperL - 0.07);
-  const LbAdj = Math.min(Lb, paperL - 0.13);
-  const Lmin = Math.max(0.2, LbAdj - 0.3);
+  const lo = dark ? Math.max(paperL + 0.1, Lb - 0.28) : Math.max(0.18, Lb - 0.3);
+  const hi = dark ? Math.min(0.97, Lb + 0.14) : Math.min(paperL - 0.07, Lb + 0.3);
+  const L0 = Math.min(lo, Lb);
+  const L1 = Math.max(hi, Lb);
   const out: string[] = [];
   for (let i = 0; i <= 10; i++) {
     const t = i / 10;
@@ -167,29 +167,35 @@ function ramp(base: string, paperL: number): string[] {
     let C: number;
     if (t <= 0.5) {
       const u = t / 0.5;
-      L = Lmin + (LbAdj - Lmin) * u;
-      C = Cb * (0.9 + 0.15 * u);
+      L = L0 + (Lb - L0) * u;
+      C = Cb * (0.88 + 0.12 * u);
     } else {
       const u = (t - 0.5) / 0.5;
-      L = LbAdj + (Lmax - LbAdj) * u;
-      C = Cb * (1.05 - 0.6 * u);
+      L = Lb + (L1 - Lb) * u;
+      C = Cb * (1 - 0.55 * u);
     }
-    out.push(oklchToHex(L, Math.max(0, C), h));
+    out.push(i === 5 ? base : oklchToHex(L, Math.max(0, C), h));
   }
   return out;
 }
 
-export function studioColors(def: PaletteDef): StudioColors {
-  const { main, companion, accent, structure, paperBase } = def.roles;
-  const paper = def.kind === 'classic' ? paperBase : mixOklab(paperBase, '#fff9ee', 0.72);
+export function resolveColors(def: PaletteDef): ResolvedColors {
+  const { paper, structure, main, companion, accent } = def.roles;
   const paperL = hexToOklch(paper)[0];
-  const ink = mixOklab(structure, '#16121a', 0.7);
-  const smokeBase = mixOklab(ink, paper, 0.62);
-  const [sl, , sh] = hexToOklch(smokeBase);
-  const smoke = oklchToHex(sl, 0.012, sh);
-  const smokeRing = oklchToHex(sl - 0.12, 0.015, sh);
-  const silhouette = oklchToHex(Math.min(0.995, paperL + 0.035), hexToOklch(paper)[1] * 0.5, hexToOklch(paper)[2]);
-  const ramps = [ramp(main, paperL), ramp(companion, paperL), ramp(accent, paperL)];
-  const rings = ramps.map((r, fam) => [r[1], r[3], mixOklab(ink, r[2], 0.35), fam === 0 ? ramps[2][4] : ramps[0][3]]);
-  return { paper, ink, smoke, smokeRing, silhouette, ramps, rings };
+  const dark = paperL < 0.5;
+  return {
+    paper,
+    structure,
+    faint: mixOklab(structure, paper, 0.45),
+    main: ramp(main, paperL, dark),
+    companion: ramp(companion, paperL, dark),
+    accent: ramp(accent, paperL, dark),
+    darkPaper: dark,
+  };
+}
+
+/** Grauwert gleicher OKLab-Helligkeit (für den Graustufenmodus der Vorschau). */
+export function toGray(hex: string): string {
+  const [L] = hexToOklch(hex);
+  return oklchToHex(L, 0, 0);
 }

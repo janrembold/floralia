@@ -1,9 +1,9 @@
 {
   "name": "floralia-studio",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
-  "description": "Floralia Studio – generative botanische Kreisstudien (Klassik und Studio) mit druckfähigem SVG-Export",
+  "description": "Floralia Studio – unabhängige generative Druckgrafiken (Mineralgarten, Sonnenstand, Begegnung) mit druckfähigem SVG-Export",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

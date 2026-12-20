@@ -14,20 +14,6 @@ export function toHex([r, g, b]: RGB): string {
   return '#' + h(r) + h(g) + h(b);
 }
 
-/** Mischfunktion der Referenz (sRGB, kanalweise gerundet). */
-export function mixClassic(a: string, b: string, f: number): string {
-  return (
-    '#' +
-    [1, 3, 5]
-      .map((i) =>
-        Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - f) + parseInt(b.slice(i, i + 2), 16) * f)
-          .toString(16)
-          .padStart(2, '0'),
-      )
-      .join('')
-  );
-}
-
 const toLinear = (c: number) => {
   const v = c / 255;
   return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;

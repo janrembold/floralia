@@ -20,12 +20,14 @@ export function cmdBounds(c: DrawCmd): [number, number, number, number] {
     return [Math.min(c.x1, c.x2) - e, Math.min(c.y1, c.y2) - e, Math.max(c.x1, c.x2) + e, Math.max(c.y1, c.y2) + e];
   }
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  // Bézier-Kontrollpunkte umschließen die Kurve (konvexe Hülle)
   for (let i = 0; i < c.points.length; i += 2) {
     const x = c.points[i];
     const y = c.points[i + 1];
     if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y;
   }
-  return [minX, minY, maxX, maxY];
+  const e = c.kind === 'curve' ? c.strokeWidth / 2 : 0;
+  return [minX - e, minY - e, maxX + e, maxY + e];
 }
 
 /** Liegt das Objekt (nach Motivtransformation) zumindest teilweise im Dokument? */

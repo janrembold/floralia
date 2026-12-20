@@ -58,6 +58,11 @@ export function preflight(scene: Scene, layout: PrintLayout, thresholdMm: number
       const d = 2 * c.r * k;
       minCircle = Math.min(minCircle, d);
       if (d < thresholdMm) add({ id: c.id, kind: 'kreis', valueMm: d, ...pos(c.cx, c.cy) });
+    } else if (c.kind === 'curve') {
+      if (c.strokeOpacity <= 0) continue;
+      const w = Math.max(c.strokeWidth * k, minStrokeMm);
+      minStroke = Math.min(minStroke, w);
+      if (w < thresholdMm) add({ id: c.id, kind: 'linie', valueMm: w, ...pos(c.points[0], c.points[1]) });
     } else if (c.kind === 'line') {
       if (c.strokeOpacity <= 0) continue;
       const w = Math.max(c.strokeWidth * k, minStrokeMm);

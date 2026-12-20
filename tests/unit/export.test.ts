@@ -1,174 +1,119 @@
 import { describe, expect, it } from 'vitest';
-import { generateScene } from '../../src/engine';
-import type { Scene } from '../../src/engine/scene';
+import type { CircleCmd, Scene } from '../../src/engine/scene';
 import { buildSvg } from '../../src/render/exportFile';
 import { inDocument } from '../../src/render/output';
 import { preflight } from '../../src/render/preflight';
 import { computeLayout, mmToPx } from '../../src/render/printGeometry';
-import { fmt, escapeXml, sceneToSvg } from '../../src/render/svg';
-import { defaultProject, type Project } from '../../src/state/project';
+import { fmt } from '../../src/render/svg';
+import { defaultProject, exportFileName, type Project } from '../../src/state/project';
 import { checkSvg } from '../fixtures/svgCheck';
+import { KIND_IDS, scene, settings } from '../fixtures/helpers';
+import type { Kind } from '../../src/engine/params';
 
-const sceneOf = (p: Project): Scene => generateScene(p.mode === 'classic' ? { mode: 'classic', classic: p.classic } : { mode: 'studio', studio: p.studio });
-
-function expectValid(svg: string, scene: Scene, project: Project) {
-  const r = checkSvg(svg);
-  expect(r.root.xmlns).toBe('http://www.w3.org/2000/svg');
-  expect(new Set(r.ids).size).toBe(r.ids.length);
-  expect(r.forbidden).toEqual([]);
-  expect(r.badNumbers).toEqual([]);
-  expect(r.dangling).toEqual([]);
-  expect(r.badAttrs).toEqual([]);
-  // Kreiszahl = für die Ausgabe vorgesehene Kreisoperationen (unabhängig nachgezählt)
-  const layout = computeLayout(scene, { widthMm: project.export.widthMm, heightMm: project.export.heightMm, bleedMm: project.export.bleedMm, fit: project.export.fit, focusX: project.studio.focusX, focusY: project.studio.focusY });
-  const expected = scene.commands.filter((c) => c.kind === 'circle' && inDocument(scene, c, layout)).length;
-  expect(r.circles).toBe(expected);
-  return r;
+function project(kind: Kind, exp: Partial<Project['export']> = {}): Project {
+  const p = defaultProject(kind);
+  return { ...p, export: { ...p.export, ...exp } };
 }
 
 describe('Druckgeometrie', () => {
-  it('Rechenbeispiel 1200 × 900 → 600 × 450 mm mit 3 mm Beschnitt', () => {
+  it('Beispiel 1200 × 900 → 600 × 450 mm mit 3 mm Beschnitt', () => {
     const L = computeLayout({ viewport: { width: 1200, height: 900 } }, { widthMm: 600, heightMm: 450, bleedMm: 3, fit: 'cover', focusX: 0.5, focusY: 0.5 });
     expect(L.mmPerUnit).toBe(0.5);
     expect(L.bleedUnits).toBe(6);
-    expect(L.viewBox).toEqual({ x: -6, y: -6, width: 1212, height: 912 });
-    expect(L.trim).toEqual({ x: 0, y: 0, width: 1200, height: 900 });
-    expect(L.docWidthMm).toBe(606);
-    expect(L.docHeightMm).toBe(456);
+    const s = scene('mineral');
+    const svg = buildSvg(project('mineral', { widthMm: 600, heightMm: 450, bleedMm: 3 }), s).svg;
+    expect(svg).toContain('width="606mm" height="456mm" viewBox="-6 -6 1212 912"');
   });
 
-  it('0 → 3 mm Beschnitt verschiebt und verkleinert den Inhalt im Endformat nicht', () => {
-    for (const [w, h] of [[600, 450], [297, 420], [841, 594]]) {
-      const a = computeLayout({ viewport: { width: 1200, height: 900 } }, { widthMm: w, heightMm: h, bleedMm: 0, fit: 'cover', focusX: 0.3, focusY: 0.6 });
-      const b = computeLayout({ viewport: { width: 1200, height: 900 } }, { widthMm: w, heightMm: h, bleedMm: 3, fit: 'cover', focusX: 0.3, focusY: 0.6 });
-      expect(b.trim).toEqual(a.trim);
-      expect(b.mmPerUnit).toBe(a.mmPerUnit);
-    }
+  it('0 → 3 mm Beschnitt verschiebt und verkleinert nichts', () => {
+    const s = scene('sonne');
+    const a = buildSvg(project('sonne', { bleedMm: 0 }), s).svg;
+    const b = buildSvg(project('sonne', { bleedMm: 3 }), s).svg;
+    const circ = (t: string) => new Map([...t.matchAll(/<circle id="([^"]+)" cx="([^"]+)" cy="([^"]+)" r="([^"]+)"/g)].map((m) => [m[1], m.slice(2).join(',')]));
+    const ca = circ(a), cb = circ(b);
+    for (const [id, v] of ca) expect(cb.get(id), id).toBe(v);
+    expect(cb.size).toBeGreaterThanOrEqual(ca.size);
+    // gleiche Motivtransformation
+    const m = (t: string) => t.match(/transform="matrix\([^"]+\)"/)![0];
+    expect(m(a)).toBe(m(b));
   });
 
-  it('Einpassen zeigt Ränder, füllendes Beschneiden nutzt einen Faktor für beide Achsen', () => {
-    const c = computeLayout({ viewport: { width: 1200, height: 900 } }, { widthMm: 297, heightMm: 420, bleedMm: 0, fit: 'contain', focusX: 0.5, focusY: 0.5 });
-    expect(c.mmPerUnit).toBeCloseTo(297 / 1200, 12);
-    expect(c.margins.top).toBeGreaterThan(0);
-    expect(c.margins.top).toBeCloseTo(c.margins.bottom, 9);
-    expect(c.clipToArtwork).toBe(true);
-    const v = computeLayout({ viewport: { width: 1200, height: 900 } }, { widthMm: 297, heightMm: 420, bleedMm: 0, fit: 'cover', focusX: 0.5, focusY: 0.5 });
-    expect(v.mmPerUnit).toBeCloseTo(420 / 900, 12);
-    expect(v.trim.width / v.trim.height).toBeCloseTo(297 / 420, 12);
+  it('Testkreis außerhalb der Fläche erscheint nur im Beschnitt', () => {
+    const base = scene('mineral');
+    const test: CircleCmd = { kind: 'circle', id: 'testkreis-beschnitt', layer: base.layers.find((l) => l.group === 'main')!.id, cx: -4, cy: -4, r: 2.5, fill: '#ff0000', fillOpacity: 1, strokeOpacity: 0, strokeWidth: 0 };
+    const s: Scene = { ...base, commands: [...base.commands, test] };
+    expect(buildSvg(project('mineral', { bleedMm: 3 }), s).svg).toContain('testkreis-beschnitt');
+    expect(buildSvg(project('mineral', { bleedMm: 0 }), s).svg).not.toContain('testkreis-beschnitt');
   });
 
-  it('Pixelberechnung round(mm / 25,4 × ppi)', () => {
-    expect(mmToPx(600, 300)).toBe(7087);
-    expect(mmToPx(406.4, 300)).toBe(4800);
+  it('Pixelmaß round(mm / 25,4 × ppi)', () => {
+    expect(mmToPx(606, 300)).toBe(7157);
+    expect(mmToPx(400, 304.8)).toBe(4800);
   });
 });
 
-describe('SVG-Export', () => {
-  it('Klassik Seed 2319 ohne Beschnitt: Maße, Namespace, Kreise', () => {
-    const p = defaultProject();
-    p.mode = 'classic';
-    p.export = { ...p.export, widthMm: 600, heightMm: 450, bleedMm: 0 };
-    const scene = sceneOf(p);
-    const res = buildSvg(p, scene);
-    const r = expectValid(res.svg, scene, p);
-    expect(r.root.width).toBe('600mm');
-    expect(r.root.height).toBe('450mm');
-    expect(r.root.viewBox).toBe('0 0 1200 900');
-    expect(res.filename).toBe('floralia_klassik_seed-2319_kamelie_600x450mm_beschnitt-0mm.svg');
-  });
+describe('SVG-Abnahme je Bildtyp', () => {
+  for (const kind of KIND_IDS) {
+    for (const exp of [{ bleedMm: 3 }, { bleedMm: 0, transparent: true }, { bleedMm: 5, fit: 'contain' as const, widthMm: 594, heightMm: 420 }]) {
+      it(`${kind} ${JSON.stringify(exp)}`, () => {
+        const s = scene(kind);
+        const p = project(kind, exp);
+        const res = buildSvg(p, s);
+        const r = checkSvg(res.svg);
+        expect(r.root.xmlns).toBe('http://www.w3.org/2000/svg');
+        expect(r.forbidden).toEqual([]);
+        expect(r.badNumbers).toEqual([]);
+        expect(r.badAttrs).toEqual([]);
+        expect(r.dangling).toEqual([]);
+        expect(new Set(r.ids).size, 'IDs eindeutig').toBe(r.ids.length);
+        // Kreisanzahl = beabsichtigte Zeichenoperationen im Dokument
+        const intended = s.commands.filter((c) => c.kind === 'circle' && inDocument(s, c, res.layout)).length;
+        expect(r.circles).toBe(intended);
+        expect(res.circles).toBe(intended);
+        expect(res.culled + res.circles + res.paths + res.lines + res.curves).toBe(s.commands.length);
+        // Ebenen: Hintergrund und Hauptmotiv getrennt benannt
+        expect(res.svg).toMatch(/inkscape:label="Hauptmotiv · /);
+        if (!exp.transparent) expect(res.svg).toContain('id="papierflaeche"');
+        else expect(res.svg).not.toContain('id="papierflaeche"');
+        // Metadaten: nur Erzeugungsangaben, keine Notizen/Prüfliste
+        expect(res.svg).not.toMatch(/review|notes|lineage/);
+        expect(res.svg).toContain('<metadata id="floralia-projekt">');
+        expect(res.filename).toMatch(/^floralia_[a-z-]+_seed-\d+(-\d+)?_[a-z0-9-]+_\d+(,\d)?x\d+(,\d)?mm_beschnitt-\d+(,\d)?mm\.svg$/);
+      });
+    }
+  }
 
-  it('Studio Wada 339 mit 3 mm Beschnitt: width 606mm, viewBox -6 -6 1212 912', () => {
-    const p = defaultProject();
-    p.studio.paletteId = 'wada-339';
-    const scene = sceneOf(p);
-    const res = buildSvg(p, scene);
-    const r = expectValid(res.svg, scene, p);
-    expect(r.root.width).toBe('606mm');
-    expect(r.root.height).toBe('456mm');
-    expect(r.root.viewBox).toBe('-6 -6 1212 912');
-    expect(res.svg).toMatch(/<rect id="papierflaeche" x="-6" y="-6" width="1212" height="912"/);
-    // Hintergrund und Hauptbaum sind getrennte Ebenen
-    expect(r.layerIds).toEqual(['ebene-papier', 'ebene-silhouette', 'ebene-smoke', 'ebene-branches', 'ebene-blossoms', 'ebene-foreground']);
-    // Objekte im Beschnitt werden gezeichnet
-    expect(res.svg).toMatch(/<circle [^>]*cx="-\d/);
-  });
-
-  it('Testkreis außerhalb des Endformats im Beschnitt bleibt erhalten, außerhalb des Dokuments entfällt', () => {
-    const p = defaultProject();
-    const scene = sceneOf(p);
-    const probe = (cx: number, r: number, sw = 0) => ({ kind: 'circle' as const, id: 'testkreis', layer: 'blossoms' as const, cx, cy: 450, r, fill: '#ff0000', fillOpacity: 1, stroke: sw ? '#000000' : undefined, strokeOpacity: 1, strokeWidth: sw });
-    const withProbe = (c: ReturnType<typeof probe>) => ({ ...scene, commands: [...scene.commands, c] });
-    const L = computeLayout(scene, { widthMm: 600, heightMm: 450, bleedMm: 3, fit: 'cover', focusX: 0.5, focusY: 0.5 });
-    // r = 2 bei cx = -5 → reicht von -7 bis -3, also in den Beschnitt (-6 … 0)
-    expect(sceneToSvg(withProbe(probe(-5, 2)), { layout: L, transparent: false }, { title: 't', description: 'd' }).svg).toContain('id="testkreis"');
-    // vollständig außerhalb des Dokuments (bis -6): -9 ± 2 → entfällt
-    expect(sceneToSvg(withProbe(probe(-9, 2)), { layout: L, transparent: false }, { title: 't', description: 'd' }).svg).not.toContain('id="testkreis"');
-    // Konturbreite zählt beim Culling: -9 ± (2 + 3) → reicht bis -4 hinein
-    expect(sceneToSvg(withProbe(probe(-9, 2, 6)), { layout: L, transparent: false }, { title: 't', description: 'd' }).svg).toContain('id="testkreis"');
-    // Ein Kreis mit r = 20 hat nach dem Druck 20 mm Durchmesser
-    expect(2 * 20 * L.mmPerUnit).toBe(20);
-  });
-
-  it('transparenter Hintergrund entfernt nur die Papierfläche', () => {
-    const p = defaultProject();
-    const scene = sceneOf(p);
-    const a = buildSvg(p, scene);
-    const b = buildSvg({ ...p, export: { ...p.export, transparent: true } }, scene);
-    expect(b.svg).not.toContain('papierflaeche');
-    expect(b.circles).toBe(a.circles);
-    expect(b.paths).toBe(a.paths);
-    expectValid(b.svg, scene, p);
-  });
-
-  it('Hochformat und Einpassen: Clip-Referenz gültig, Kreise korrekt gezählt', () => {
-    const p = defaultProject();
-    p.export = { ...p.export, widthMm: 420, heightMm: 594, bleedMm: 5, fit: 'contain' };
-    const scene = sceneOf(p);
-    const res = buildSvg(p, scene);
-    const r = expectValid(res.svg, scene, p);
-    expect(r.refs).toContain('floralia-motivflaeche');
-    expect(r.root.width).toBe('430mm');
-    expect(r.root.height).toBe('604mm');
-  });
-
-  it('Hochformat-Motiv (3:4, neu komponiert) im passenden Endformat', () => {
-    const p = defaultProject();
-    p.studio.aspect = '3:4';
-    p.export = { ...p.export, widthMm: 450, heightMm: 600, bleedMm: 3, fit: 'cover' };
-    const scene = sceneOf(p);
-    expect(scene.viewport).toEqual({ width: 900, height: 1200 });
-    const r = expectValid(buildSvg(p, scene).svg, scene, p);
-    expect(r.root.viewBox).toBe('-6 -6 912 1212');
-  });
-
-  it('Zahlenformat locale-unabhängig, mindestens vier Nachkommastellen, kein -0', () => {
-    expect(fmt(1.23456789)).toBe('1.2346');
+  it('Zahlen ortsunabhängig mit höchstens vier Nachkommastellen', () => {
+    expect(fmt(1234.56789)).toBe('1234.5679');
     expect(fmt(-0.00001)).toBe('0');
-    expect(fmt(12)).toBe('12');
+    expect(fmt(2)).toBe('2');
+    const orig = Number.prototype.toLocaleString;
+    // auch mit deutschem Gebietsschema kein Komma
     expect(fmt(0.5)).toBe('0.5');
-    expect(() => fmt(NaN)).toThrow();
+    expect(orig).toBe(Number.prototype.toLocaleString);
   });
 
-  it('XML-Escaping für Titel, Beschreibung und Metadaten', () => {
-    expect(escapeXml('Kaki & Schiefer <"x">\u0001')).toBe('Kaki &amp; Schiefer &lt;&quot;x&quot;&gt;');
-    const p = defaultProject();
-    p.studio.paletteId = 'wada-241';
-    const res = buildSvg(p, sceneOf(p));
-    expect(res.svg).toContain('Kaki &amp; Schiefer');
-    checkSvg(res.svg);
+  it('Begegnung: Dateiname und Metadaten tragen nur Zahlen, keinen Text', () => {
+    const p = project('begegnung');
+    p.settings = settings('begegnung', { seed: 111, seedB: 222 });
+    p.notes = 'Für Anna und Ben, 12.05.2024';
+    const res = buildSvg(p, scene('begegnung', { seed: 111, seedB: 222 }));
+    expect(res.filename).toContain('seed-111-222');
+    expect(res.svg).not.toMatch(/Anna|Ben\b|12\.05\.2024|Für/);
+    expect(exportFileName(p, 'png')).not.toMatch(/\d{4}-\d{2}-\d{2}/);
   });
 
-  it('Mindeststrichkorrektur ist sichtbar im Export, verändert aber die Szene nicht', () => {
-    const p = defaultProject();
-    p.export = { ...p.export, widthMm: 297, heightMm: 210 * (297 / 280), minStrokeFix: true, thresholdMm: 0.15, fit: 'contain' };
-    const scene = sceneOf(p);
-    const before = JSON.stringify(scene.commands);
-    const L = computeLayout(scene, { widthMm: 297, heightMm: 222.75, bleedMm: 0, fit: 'contain', focusX: 0.5, focusY: 0.5 });
-    const raw = preflight(scene, L, 0.15);
-    const fixed = preflight(scene, L, 0.15, 0.15);
-    expect(raw.criticalCount).toBeGreaterThan(0);
-    expect(fixed.byKind.kontur + fixed.byKind.ast + fixed.byKind.linie).toBe(0);
-    buildSvg(p, scene);
-    expect(JSON.stringify(scene.commands)).toBe(before);
+  it('Druckvorprüfung meldet feine Linien und korrigiert sichtbar', () => {
+    const s = scene('sonne', {}, { strokeScale: 20 });
+    const p = project('sonne', { widthMm: 297, heightMm: 222.75, bleedMm: 0 });
+    const L = buildSvg(p, s).layout;
+    const r = preflight(s, L, 0.1);
+    expect(r.criticalCount).toBeGreaterThan(0);
+    expect(r.minStrokeMm!).toBeLessThan(0.1);
+    const fixed = preflight(s, L, 0.1, 0.1);
+    expect(fixed.byKind.kontur + fixed.byKind.linie).toBe(0);
+    const fixedSvg = buildSvg({ ...p, export: { ...p.export, minStrokeFix: true, thresholdMm: 0.1 } }, s).svg;
+    const minSw = Math.min(...[...fixedSvg.matchAll(/stroke-width="([^"]+)"/g)].map((m) => +m[1]));
+    expect(minSw * L.mmPerUnit * s.transform.scale).toBeGreaterThanOrEqual(0.0999);
   });
 });

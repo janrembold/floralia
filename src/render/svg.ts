@@ -1,4 +1,4 @@
-import type { DrawCmd, LayerId, Scene } from '../engine/scene';
+import type { DrawCmd, Scene } from '../engine/scene';
 import { inDocument, minStrokeUnits, polygonCorrection, type OutputOptions } from './output';
 
 /**
@@ -20,6 +20,7 @@ export interface SvgResult {
   circles: number;
   paths: number;
   lines: number;
+  curves: number;
   culled: number;
 }
 
@@ -61,6 +62,14 @@ function lineEl(c: Extract<DrawCmd, { kind: 'line' }>, minUnits: number): string
   return `<line id="${c.id}" x1="${fmt(c.x1)}" y1="${fmt(c.y1)}" x2="${fmt(c.x2)}" y2="${fmt(c.y2)}" fill="none" stroke="${c.stroke}" stroke-opacity="${op(c.strokeOpacity)}" stroke-width="${fmt(sw)}" stroke-linecap="round" stroke-linejoin="round"/>`;
 }
 
+function curveEl(c: Extract<DrawCmd, { kind: 'curve' }>, minUnits: number): string {
+  const p = c.points;
+  let d = `M${fmt(p[0])} ${fmt(p[1])}`;
+  for (let i = 2; i + 5 < p.length + 0; i += 6) d += `C${fmt(p[i])} ${fmt(p[i + 1])} ${fmt(p[i + 2])} ${fmt(p[i + 3])} ${fmt(p[i + 4])} ${fmt(p[i + 5])}`;
+  const sw = Math.max(c.strokeWidth, minUnits);
+  return `<path id="${c.id}" d="${d}" fill="none" stroke="${c.stroke}" stroke-opacity="${op(c.strokeOpacity)}" stroke-width="${fmt(sw)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+
 function pathEl(c: Extract<DrawCmd, { kind: 'polygon' }>, minUnits: number): string {
   const p = c.points;
   let d = `M${fmt(p[0])} ${fmt(p[1])}`;
@@ -96,10 +105,10 @@ export function sceneToSvg(scene: Scene, opts: OutputOptions, meta: SvgMeta): Sv
     out.push('</g>');
   }
   const matrix = `matrix(${fmt(t.scale)} 0 0 ${fmt(t.scale)} ${fmt(t.tx)} ${fmt(t.ty)})`;
-  let circles = 0, paths = 0, lines = 0, culled = 0;
+  let circles = 0, paths = 0, lines = 0, curves = 0, culled = 0;
   for (const layer of scene.layers) {
     const cmds = scene.commands.filter((c) => c.layer === layer.id);
-    const label = `${layer.group === 'background' ? 'Hintergrund' : 'Hauptbaum'} · ${layer.label}`;
+    const label = `${layer.group === 'background' ? 'Hintergrund' : 'Hauptmotiv'} · ${layer.label}`;
     out.push(`<g id="ebene-${layer.id}" inkscape:groupmode="layer" inkscape:label="${escapeXml(label)}"${L.clipToArtwork ? ' clip-path="url(#floralia-motivflaeche)"' : ''}>`);
     out.push(`<g id="motiv-${layer.id}" transform="${matrix}">`);
     // Aufeinanderfolgende Kreise desselben Elternobjekts werden gruppiert – die Malreihenfolge bleibt unverändert
@@ -121,6 +130,9 @@ export function sceneToSvg(scene: Scene, opts: OutputOptions, meta: SvgMeta): Sv
       } else if (c.kind === 'line') {
         out.push(lineEl(c, minUnits));
         lines++;
+      } else if (c.kind === 'curve') {
+        out.push(curveEl(c, minUnits));
+        curves++;
       } else {
         out.push(pathEl(c, minUnits));
         paths++;
@@ -130,7 +142,6 @@ export function sceneToSvg(scene: Scene, opts: OutputOptions, meta: SvgMeta): Sv
     out.push('</g></g>');
   }
   out.push('</svg>');
-  return { svg: out.join('\n') + '\n', circles, paths, lines, culled };
+  return { svg: out.join('\n') + '\n', circles, paths, lines, curves, culled };
 }
 
-export const LAYER_ORDER: LayerId[] = ['classic-light', 'classic-smoke', 'classic-main', 'silhouette', 'smoke', 'branches', 'blossoms', 'foreground'];
