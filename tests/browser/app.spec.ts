@@ -189,3 +189,25 @@ test('Projekt speichern und wieder laden', async ({ page }) => {
   await page.getByTestId('undo').click();
   await expect(page.getByTestId('seed')).not.toHaveValue('777');
 });
+
+test('mehrere Pflanzen: hinzufügen, auswählen, Reihenfolge, Rückgängig', async ({ page }) => {
+  await ready(page);
+  await settled(page);
+  const circlesOf = async () => parseInt((await page.getByTestId('stat-circles').innerText()).replace(/\./g, ''), 10);
+  const one = await circlesOf();
+  await page.getByTestId('add-plant').click();
+  await settled(page);
+  await expect(page.getByTestId('plant-2')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('plant-2')).toContainText('vorne');
+  expect(await circlesOf()).toBeGreaterThan(one);
+  // Seed in der Kopfzeile gehört zur ausgewählten Pflanze
+  await expect(page.locator('label[for=seed]')).toContainText('Pflanze 2');
+  const seed2 = await page.getByTestId('seed').inputValue();
+  await page.getByTestId('plant-1').click();
+  await expect(page.getByTestId('seed')).not.toHaveValue(seed2);
+  await page.getByTestId('plant-front').click();
+  await expect(page.getByTestId('plant-2')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTestId('undo').click();
+  await page.getByTestId('undo').click();
+  await expect(page.getByTestId('plant-2')).toHaveCount(0);
+});

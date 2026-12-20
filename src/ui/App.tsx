@@ -4,7 +4,8 @@ import type { ClassicSettings } from '../engine/classic';
 import { PALETTES } from '../engine/palettes';
 import { ASPECTS, type StudioSettings } from '../engine/params';
 import type { Scene } from '../engine/scene';
-import { resolvePalette } from '../engine/studio';
+import { getPlants, plantSettings, resolvePalette } from '../engine/studio';
+import { applyPlantPatch, PlantPanel } from './PlantPanel';
 import { renderSceneToCanvas } from '../render/canvas';
 import { computeLayout } from '../render/printGeometry';
 import {
@@ -94,9 +95,15 @@ export function App() {
   }, [project, initial.error]);
 
   const set = (p: Project) => dispatch({ type: 'set', project: p });
+  // Mehrere Pflanzen: der Inspektor bearbeitet die ausgewählte Pflanze, Leinwandfelder gelten für alle
+  const plants = getPlants(project.studio);
+  const [selRaw, setSel] = useState(0);
+  const sel = Math.min(selRaw, plants.length - 1);
+  const effective = plantSettings(project.studio, plants[sel]);
+  const applyStudio = (patch: Partial<StudioSettings>) => applyPlantPatch(project.studio, sel, patch);
   const studioEdit: Edit<StudioSettings> = {
-    preview: (patch) => dispatch({ type: 'preview', project: { ...project, studio: { ...project.studio, ...patch } } }),
-    commit: (patch) => (patch ? set({ ...project, studio: { ...project.studio, ...patch } }) : dispatch({ type: 'commit' })),
+    preview: (patch) => dispatch({ type: 'preview', project: { ...project, studio: applyStudio(patch) } }),
+    commit: (patch) => (patch ? set({ ...project, studio: applyStudio(patch) }) : dispatch({ type: 'commit' })),
   };
   const classicEdit: Edit<ClassicSettings> = {
     preview: (patch) => dispatch({ type: 'preview', project: { ...project, classic: { ...project.classic, ...patch } } }),
@@ -111,10 +118,10 @@ export function App() {
     else set({ ...project, classic: { ...project.classic, palette: Math.max(0, PALETTES.findIndex((p) => p.id === id)) } });
   }, [project]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const seed = isStudio ? project.studio.seed : project.classic.seed;
+  const seed = isStudio ? effective.seed : project.classic.seed;
   const setSeed = (v: number) => {
     const s = Math.max(0, Math.min(999999, Math.round(v)));
-    if (isStudio) set({ ...project, studio: { ...project.studio, seed: s } });
+    if (isStudio) set({ ...project, studio: applyStudio({ seed: s }) });
     else set({ ...project, classic: { ...project.classic, seed: s } });
   };
   // Einzige Stelle mit unvorhersehbarer Zahl: neuer Seed auf Knopfdruck
@@ -191,7 +198,7 @@ export function App() {
           <button type="button" role="radio" aria-checked={!isStudio} onClick={() => set({ ...project, mode: 'classic' })} data-testid="mode-classic">Klassik</button>
         </div>
         <div className="seed-box">
-          <label htmlFor="seed">Seed</label>
+          <label htmlFor="seed">Seed{isStudio && plants.length > 1 ? ` · Pflanze ${sel + 1}` : ''}</label>
           <input id="seed" type="text" inputMode="numeric" value={seedText} data-testid="seed"
             onChange={(e) => setSeedText(e.target.value.replace(/[^0-9]/g, ''))}
             onBlur={() => seedText !== '' && +seedText !== seed && setSeed(+seedText)}
@@ -221,9 +228,18 @@ export function App() {
         <Artboard scene={scene} busy={busy} error={genError} stale={sceneKey !== reqKey && !!scene} />
         <aside className="inspector" aria-label="Einstellungen">
           {isStudio ? (
-            <StudioControls s={project.studio} edit={studioEdit} scene={scene}
+            <>
+            <PlantPanel studio={project.studio} selected={sel} onSelect={setSel}
+              onChange={(studio, nextSel, preview) => {
+                if (preview) dispatch({ type: 'preview', project: { ...project, studio } });
+                else set({ ...project, studio });
+                if (nextSel !== undefined) setSel(nextSel);
+              }}
+              onCommitDrag={() => dispatch({ type: 'commit' })} />
+            <StudioControls s={effective} edit={studioEdit} scene={scene}
               formatPreview={<FormatPreview project={project} client={client} onPick={(c) => studioEdit.commit({ compose: c })} />}
               paletteGrid={<PaletteGrid mode="studio" selected={paletteId} makeScene={makeThumbScene} onSelect={selectPalette} stateKey={thumbKey} />} />
+            </>
           ) : (
             <ClassicControls c={project.classic} edit={classicEdit} onStudio={() => set({ ...project, mode: 'studio' })}
               paletteGrid={<PaletteGrid mode="classic" selected={paletteId} makeScene={makeThumbScene} onSelect={selectPalette} stateKey={thumbKey} />} />

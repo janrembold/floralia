@@ -5,7 +5,7 @@
 
 export const SCENE_VERSION = 1;
 
-export type LayerId =
+export type BaseLayerId =
   | 'classic-light'
   | 'classic-smoke'
   | 'classic-main'
@@ -14,6 +14,9 @@ export type LayerId =
   | 'branches'
   | 'blossoms'
   | 'foreground';
+
+/** Bei mehreren Pflanzen erhält jede Pflanze eigene Ebenen: p{Pflanzen-ID}-{Ebene}. */
+export type LayerId = BaseLayerId | `p${number}-${BaseLayerId}`;
 
 export interface LayerInfo {
   id: LayerId;

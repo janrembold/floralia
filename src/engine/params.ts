@@ -25,7 +25,40 @@ export interface StudioParams {
   crop: number;
 }
 
+/** Platzierung einer Pflanze auf der Leinwand: um die Mitte der Unterkante. */
+export interface Placement {
+  /** waagerechter Versatz als Anteil der Bildbreite, -0,5 … 0,5 */
+  offsetX: number;
+  /** Größe, 0,4 … 1,6 */
+  scale: number;
+  mirror: boolean;
+}
+
+export const IDENTITY_PLACEMENT: Placement = { offsetX: 0, scale: 1, mirror: false };
+
+/** Pflanzenspezifische Einstellungen (alles außer Leinwand: Palette, Format, Ausschnitt). */
+export interface PlantSettings {
+  /** stabile Pflanzen-ID; Pflanze 1 hat ID 1 */
+  id: number;
+  seed: number;
+  variant: Variant;
+  showSilhouette: boolean;
+  showSmoke: boolean;
+  /** params.crop wird ignoriert – der Ausschnitt gehört zur Leinwand */
+  params: StudioParams;
+  placement: Placement;
+  hidden: boolean;
+}
+
+export const MAX_PLANTS = 6;
+
 export interface StudioSettings {
+  /** Weitere Pflanzen; sie werden nach Pflanze 1 gezeichnet, die letzte liegt vorne. */
+  plants?: PlantSettings[];
+  /** Pflanze 1: ID, Platzierung und Sichtbarkeit (optional, Standard: ID 1, unverändert, sichtbar) */
+  plantId?: number;
+  placement?: Placement;
+  hidden?: boolean;
   seed: number;
   paletteId: string;
   /** Nur bei paletteId === 'custom' */

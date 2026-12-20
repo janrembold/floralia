@@ -4,7 +4,7 @@ import { activeSet, branchOutline, BudgetError, growTree, type Branch, type Root
 import { bloomShape, bloomUpperBound, buildCandidates, type Candidate } from './blossoms';
 import { makeCustomPalette, PALETTES, studioColors, type PaletteDef, type StudioColors } from './palettes';
 import { mixOklab } from './color';
-import { ASPECTS, cropWindowFor, viewportFor, type StudioSettings } from './params';
+import { ASPECTS, cropWindowFor, IDENTITY_PLACEMENT, viewportFor, type PlantSettings, type StudioSettings } from './params';
 import type { CircleCmd, DrawCmd, LayerId, LayerInfo, PolygonCmd, Scene } from './scene';
 import { SCENE_VERSION } from './scene';
 
@@ -51,7 +51,7 @@ function memo<T>(key: string, make: () => T): T {
   if (cache.has(key)) return cache.get(key) as T;
   const v = make();
   cache.set(key, v);
-  if (cache.size > 24) cache.delete(cache.keys().next().value as string);
+  if (cache.size > 64) cache.delete(cache.keys().next().value as string);
   return v;
 }
 
@@ -136,17 +136,24 @@ export function generateStudio(s: StudioSettings): Scene {
   const ox = frame.ox;
   const oy = frame.oy;
   const M = GEOMETRY_MARGIN;
+  // Platzierung der Pflanze (Versatz, Größe um die Mitte der Unterkante, Spiegelung) – vor dem Culling
+  const pl = s.placement ?? IDENTITY_PLACEMENT;
+  const ident = pl.offsetX === 0 && pl.scale === 1 && !pl.mirror;
+  const pS = pl.scale;
+  const mir = pl.mirror ? -1 : 1;
+  const PX = (x: number) => (ident ? x : W / 2 + (x - W / 2) * pS * mir + pl.offsetX * W);
+  const PY = (y: number) => (ident ? y : H + (y - H) * pS);
   const visibleCircle = (cx: number, cy: number, r: number) => {
-    const X = cx * z + transform.tx;
-    const Y = cy * z + transform.ty;
-    const R = r * z;
+    const X = PX(cx) * z + transform.tx;
+    const Y = PY(cy) * z + transform.ty;
+    const R = r * pS * z;
     return X + R > -M && X - R < W + M && Y + R > -M && Y - R < H + M;
   };
   const visibleBox = (pts: number[]) => {
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     for (let i = 0; i < pts.length; i += 2) {
-      const X = pts[i] * z + transform.tx;
-      const Y = pts[i + 1] * z + transform.ty;
+      const X = PX(pts[i]) * z + transform.tx;
+      const Y = PY(pts[i + 1]) * z + transform.ty;
       if (X < minX) minX = X; if (X > maxX) maxX = X; if (Y < minY) minY = Y; if (Y > maxY) maxY = Y;
     }
     return maxX > -M && minX < W + M && maxY > -M && minY < H + M;
@@ -366,6 +373,17 @@ export function generateStudio(s: StudioSettings): Scene {
     }
   }
 
+  if (!ident) {
+    for (const c of commands) {
+      if (c.kind === 'circle') {
+        c.cx = PX(c.cx); c.cy = PY(c.cy); c.r *= pS; c.strokeWidth *= pS;
+      } else if (c.kind === 'polygon') {
+        c.points = c.points.map((v, i) => (i % 2 ? PY(v) : PX(v)));
+        c.minWidth *= pS;
+      }
+    }
+  }
+
   circleCount = 0;
   let visibleCircles = 0;
   let mainVisible = 0;
@@ -410,3 +428,86 @@ export function debugMainGeometry(s: StudioSettings) {
 }
 
 export const aspectRatioOf = (a: StudioSettings['aspect']) => ASPECTS.find((x) => x.id === a)!.ratio;
+
+/* ---------------- Mehrere Pflanzen ---------------- */
+
+const CANVAS_PARAM = 'crop' as const;
+
+/** Pflanze 1 und weitere Pflanzen als einheitliche Liste in Zeichenreihenfolge (letzte = vorne). */
+export function getPlants(s: StudioSettings): PlantSettings[] {
+  const first: PlantSettings = {
+    id: s.plantId ?? 1, seed: s.seed, variant: s.variant, showSilhouette: s.showSilhouette, showSmoke: s.showSmoke,
+    params: s.params, placement: s.placement ?? IDENTITY_PLACEMENT, hidden: s.hidden ?? false,
+  };
+  return [first, ...(s.plants ?? [])];
+}
+
+/** Schreibt eine (umsortierte oder geänderte) Pflanzenliste zurück; Leinwandfelder bleiben unberührt. */
+export function setPlants(s: StudioSettings, list: PlantSettings[]): StudioSettings {
+  const [first, ...rest] = list;
+  const next: StudioSettings = {
+    ...s,
+    plantId: first.id, seed: first.seed, variant: first.variant, showSilhouette: first.showSilhouette, showSmoke: first.showSmoke,
+    params: { ...first.params, [CANVAS_PARAM]: s.params[CANVAS_PARAM] },
+    placement: first.placement, hidden: first.hidden,
+    plants: rest.map((p) => ({ ...p, params: { ...p.params, [CANVAS_PARAM]: s.params[CANVAS_PARAM] } })),
+  };
+  if (!rest.length) delete next.plants;
+  return next;
+}
+
+/** Wirksame Einstellungen einer Pflanze: Leinwandfelder aus s, Pflanzenfelder aus der Liste. */
+export function plantSettings(s: StudioSettings, plant: PlantSettings): StudioSettings {
+  return {
+    seed: plant.seed, variant: plant.variant, showSilhouette: plant.showSilhouette, showSmoke: plant.showSmoke,
+    params: { ...plant.params, [CANVAS_PARAM]: s.params[CANVAS_PARAM] },
+    placement: plant.placement, plantId: plant.id,
+    paletteId: s.paletteId, customColors: s.customColors, aspect: s.aspect, compose: s.compose, focusX: s.focusX, focusY: s.focusY,
+  };
+}
+
+const prefixId = (pre: string, id: string) => pre + id;
+
+/**
+ * Leinwand mit mehreren Pflanzen: jede Pflanze wird vollständig (mit ihren
+ * eigenen Hintergrund- und Vordergrundebenen) erzeugt und in Listenreihenfolge
+ * übereinandergelegt – die letzte Pflanze liegt vorne. Eine einzelne,
+ * unveränderte Pflanze ergibt exakt die bisherige Szene.
+ */
+export function generateComposite(s: StudioSettings): Scene {
+  const plants = getPlants(s);
+  if (plants.length === 1 && !plants[0].hidden) return generateStudio({ ...s, plants: undefined });
+  const scenes: { plant: PlantSettings; scene: Scene }[] = [];
+  for (const plant of plants) {
+    if (plant.hidden) continue;
+    scenes.push({ plant, scene: generateStudio(plantSettings(s, plant)) });
+  }
+  const base = scenes[0]?.scene ?? generateStudio({ ...plantSettings(s, plants[0]), placement: undefined });
+  const layers: LayerInfo[] = [];
+  const commands: DrawCmd[] = [];
+  const stats = { activeBranches: 0, mainBlossoms: 0, circles: 0, visibleCircles: 0 };
+  const notes = new Set<string>();
+  const single = plants.length === 1;
+  scenes.forEach(({ plant, scene }, idx) => {
+    const pre = plant.id === 1 ? '' : `p${plant.id}-`;
+    const name = `Pflanze ${plants.indexOf(plant) + 1}`;
+    for (const l of scene.layers) {
+      layers.push({ ...l, id: single ? l.id : (`p${plant.id}-${l.id}` as LayerId), label: single ? l.label : `${name} · ${l.label}` });
+    }
+    for (const c of scene.commands) {
+      const layer = single ? c.layer : (`p${plant.id}-${c.layer}` as LayerId);
+      commands.push({ ...c, id: prefixId(pre, c.id), parent: c.parent ? prefixId(pre, c.parent) : undefined, layer } as DrawCmd);
+    }
+    stats.activeBranches += scene.stats.activeBranches;
+    stats.mainBlossoms += scene.stats.mainBlossoms;
+    stats.circles += scene.stats.circles;
+    stats.visibleCircles += scene.stats.visibleCircles;
+    scene.notes.forEach((n) => notes.add(scenes.length > 1 ? `${name}: ${n}` : n));
+    void idx;
+  });
+  if (stats.circles > MAX_CIRCLES) {
+    throw new BudgetError(`Alle Pflanzen zusammen ergäben ${stats.circles.toLocaleString('de-DE')} Kreise (Grenze ${MAX_CIRCLES.toLocaleString('de-DE')}). Bitte eine Pflanze ausblenden oder Blütenmenge verringern.`);
+  }
+  if (!scenes.length) notes.add('Alle Pflanzen sind ausgeblendet.');
+  return { ...base, layers, commands, stats, notes: [...notes] };
+}

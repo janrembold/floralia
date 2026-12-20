@@ -1,7 +1,7 @@
 import { CLASSIC_DEFAULTS, CLASSIC_LIMITS, type ClassicSettings } from '../engine/classic';
 import { HEX_RE } from '../engine/color';
 import { PALETTES } from '../engine/palettes';
-import { ASPECTS, PARAM_SPECS, STUDIO_DEFAULTS, VARIANTS, type StudioSettings } from '../engine/params';
+import { ASPECTS, MAX_PLANTS, PARAM_SPECS, STUDIO_DEFAULTS, VARIANTS, type Placement, type StudioSettings } from '../engine/params';
 import { STUDIO_PRNG_VERSION } from '../engine/random';
 import { resolvePalette } from '../engine/studio';
 import { MAX_BLEED_MM, MAX_FORMAT_MM, MIN_FORMAT_MM, type Fit } from '../render/printGeometry';
@@ -10,7 +10,7 @@ import { MAX_BLEED_MM, MAX_FORMAT_MM, MIN_FORMAT_MM, type Fit } from '../render/
 
 export const PROJECT_FORMAT = 'floralia-projekt';
 export const PROJECT_SCHEMA = 1;
-export const GENERATOR_VERSION = '1.0.0';
+export const GENERATOR_VERSION = '1.1.0';
 
 export type Mode = 'classic' | 'studio';
 
@@ -103,6 +103,11 @@ function oneOf<T extends string>(o: Record<string, unknown>, key: string, values
   return v as T;
 }
 
+function placement(v: unknown, path: string): Placement {
+  if (!isObj(v)) throw new ProjectError(`${path} fehlt.`);
+  return { offsetX: num(v, 'offsetX', -0.5, 0.5, path), scale: num(v, 'scale', 0.4, 1.6, path), mirror: bool(v, 'mirror', path) };
+}
+
 /** Prüft ein eingelesenes Projekt vollständig. Wirft ProjectError mit verständlicher Meldung. */
 export function validateProject(raw: unknown): Project {
   if (!isObj(raw)) throw new ProjectError('Die Datei enthält kein Floralia-Projekt (kein JSON-Objekt).');
@@ -153,6 +158,31 @@ export function validateProject(raw: unknown): Project {
     showSmoke: bool(s, 'showSmoke', 'studio'),
     params,
   };
+  // Mehrere Pflanzen (optional, abwärtskompatibel)
+  if (s.placement !== undefined) studio.placement = placement(s.placement, 'studio.placement');
+  if (s.hidden !== undefined) studio.hidden = bool(s, 'hidden', 'studio');
+  if (s.plantId !== undefined) studio.plantId = num(s, 'plantId', 1, 1e6, 'studio', true);
+  if (s.plants !== undefined) {
+    if (!Array.isArray(s.plants) || s.plants.length > MAX_PLANTS - 1) throw new ProjectError(`studio.plants muss eine Liste mit höchstens ${MAX_PLANTS - 1} Pflanzen sein.`);
+    studio.plants = s.plants.map((raw, i) => {
+      const path = `studio.plants[${i}]`;
+      if (!isObj(raw) || !isObj(raw.params)) throw new ProjectError(`${path} ist ungültig.`);
+      const pp = {} as StudioSettings['params'];
+      for (const spec of PARAM_SPECS) pp[spec.key] = num(raw.params, spec.key, spec.min, spec.max, path + '.params', spec.step >= 1);
+      return {
+        id: num(raw, 'id', 1, 1e6, path, true),
+        seed: num(raw, 'seed', 0, 999999, path, true),
+        variant: oneOf(raw, 'variant', VARIANTS.map((v) => v.id), path),
+        showSilhouette: bool(raw, 'showSilhouette', path),
+        showSmoke: bool(raw, 'showSmoke', path),
+        params: pp,
+        placement: placement(raw.placement, path + '.placement'),
+        hidden: bool(raw, 'hidden', path),
+      };
+    });
+    const ids = [studio.plantId ?? 1, ...studio.plants.map((p) => p.id)];
+    if (new Set(ids).size !== ids.length) throw new ProjectError('Pflanzen-IDs müssen eindeutig sein.');
+  }
 
   const e = isObj(raw.export) ? raw.export : { ...EXPORT_DEFAULTS };
   const exp: ExportSettings = {

@@ -112,7 +112,18 @@ Projektzustand → Geometrie → Farbzuweisung → geordnete Szene → Canvas-Vo
 - **„Alle Farbwelten vergleichen“** rendert dasselbe Motiv in allen 12 Paletten, aber erst beim Aufklappen. Ein Klick übernimmt die Palette.
 - **Projekt speichern und laden** arbeitet mit JSON. Der Zustand wird außerdem automatisch lokal gespeichert. Beschädigte oder unbekannte Projekte erzeugen eine Meldung und überschreiben das aktuelle Bild nie.
 
-### Studio-Parameter
+#### Mehrere Pflanzen (Studio)
+
+Im Abschnitt „Pflanzen“ des Inspektors lassen sich bis zu 6 Pflanzen auf eine Leinwand legen. Die Liste ist die Malreihenfolge: Jede Pflanze wird vollständig mit ihren eigenen Ebenen gezeichnet, die letzte liegt vorne.
+
+- **Auswählen:** Ein Klick wählt die Pflanze. Seed, „Neuer Baum“, Variante, alle Ast- und Blütenregler und die Hintergrundschalter wirken dann auf diese Pflanze.
+- **Leinwand:** Palette, Format und Bildausschnitt gelten für alle Pflanzen gemeinsam.
+- **Je Pflanze:** Position waagerecht (−50 bis 50 % der Breite), Größe (40 bis 160 %, um die Mitte der Unterkante), Spiegeln, Sichtbarkeit.
+- **Reihenfolge:** „Nach vorne“ und „Nach hinten“ verschieben die gewählte Pflanze, „Entfernen“ löscht sie. Alles lässt sich rückgängig machen.
+- **Neue Pflanzen** übernehmen die Einstellungen der gewählten Pflanze. Sie bekommen einen eigenen, deterministischen Seed, werden versetzt, auf 80 % verkleinert und gespiegelt. Ihre eigenen Hintergrundebenen sind zunächst aus, damit frühere Pflanzen nicht vernebelt werden.
+- **Export:** Jede Pflanze hat eigene Ebenen (`ebene-p2-blossoms` …), deren IDs mit `p{ID}-` beginnen. Eine einzelne, unveränderte Pflanze ergibt exakt die bisherige Szene und SVG. Projekte ohne Pflanzenliste bleiben gültig, das Format ist abwärtskompatibel.
+
+## Studio-Parameter
 
 | Regler | Bereich | Start |
 |---|---:|---:|

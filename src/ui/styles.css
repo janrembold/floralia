@@ -208,3 +208,18 @@ input[type='checkbox'] { accent-color: var(--accent); width: 20px; height: 20px;
   .artboard-scroll { max-height: none; }
   .inspector { overflow-y: auto; }
 }
+
+/* ---------- Pflanzen ---------- */
+.plants { border: 1px solid var(--line); border-radius: var(--radius); background: #fff; padding: 10px 12px; margin-bottom: 10px; }
+.plants-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; }
+.plants-head h2 { margin: 0; font-size: 16px; }
+.plant-list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 4px; }
+.plant-list li { display: flex; gap: 6px; align-items: stretch; }
+.plant-name { flex: 1; display: flex; justify-content: space-between; align-items: center; text-align: left; }
+.plant-name small { color: var(--muted); font-variant-numeric: tabular-nums; }
+.plant-list li.is-selected .plant-name { background: var(--ink); color: #fff; border-color: var(--ink); font-weight: 600; }
+.plant-list li.is-selected .plant-name small { color: #ddd; }
+.plant-list li.is-selected .plant-name::before { content: '✓ '; }
+.plant-visible { display: flex; align-items: center; gap: 4px; padding: 0 8px; border: 1px solid var(--line); border-radius: var(--radius); font-size: 12px; min-width: 64px; }
+.plant-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.plant-actions button { flex: 1 1 auto; }
