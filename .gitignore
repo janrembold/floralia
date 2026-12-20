@@ -5,13 +5,3 @@ playwright-report
 *.tsbuildinfo
 .vite
 .scratch
-# große Zwischenbilder der Renderer-Prüfung (mit npm run outputs reproduzierbar)
-outputs/pruefung/klassik-canvas.png
-outputs/pruefung/klassik-resvg.png
-outputs/pruefung/studio339-canvas.png
-outputs/pruefung/studio339-resvg.png
-outputs/pruefung/studio339-ohne-canvas.png
-outputs/pruefung/studio339-ohne-resvg.png
-outputs/pruefung/studio339-ohne-rsvg.png
-outputs/pruefung/studio339-ohne-imagemagick.png
-outputs/pruefung/studio339-ohne-inkscape.png

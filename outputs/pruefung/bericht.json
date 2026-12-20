@@ -1,0 +1,636 @@
+{
+  "generator": "floralia-2.0.0/geo-2.0",
+  "svg": {
+    "mineral": {
+      "datei": "floralia_mineralgarten_seed-817_turmalin_600x450mm_beschnitt-3mm.svg",
+      "bytes": 500531,
+      "wurzel": {
+        "width": "606mm",
+        "height": "456mm",
+        "viewBox": "-6 -6 1212 912",
+        "xmlns": "http://www.w3.org/2000/svg"
+      },
+      "kreise": 823,
+      "beabsichtigteKreise": 823,
+      "kreiseStimmen": true,
+      "verboteneElemente": [],
+      "fehlerhafteZahlen": 0,
+      "unzulaessigeAttribute": [],
+      "offeneVerweise": [],
+      "idsEindeutig": true,
+      "ebenen": [
+        "ebene-papier",
+        "ebene-hintergrund",
+        "ebene-aeste",
+        "ebene-gruppen",
+        "ebene-facetten",
+        "ebene-saum"
+      ]
+    },
+    "mineral-ohne-beschnitt": {
+      "datei": "pruefung/floralia_mineralgarten_seed-817_turmalin_600x450mm_beschnitt-0mm.svg",
+      "bytes": 496444,
+      "wurzel": {
+        "width": "600mm",
+        "height": "450mm",
+        "viewBox": "0 0 1200 900",
+        "xmlns": "http://www.w3.org/2000/svg"
+      },
+      "kreise": 822,
+      "beabsichtigteKreise": 822,
+      "kreiseStimmen": true,
+      "verboteneElemente": [],
+      "fehlerhafteZahlen": 0,
+      "unzulaessigeAttribute": [],
+      "offeneVerweise": [],
+      "idsEindeutig": true,
+      "ebenen": [
+        "ebene-papier",
+        "ebene-hintergrund",
+        "ebene-aeste",
+        "ebene-gruppen",
+        "ebene-facetten",
+        "ebene-saum"
+      ]
+    },
+    "sonne": {
+      "datei": "floralia_sonnenstand_seed-41_mondstein_600x450mm_beschnitt-3mm.svg",
+      "bytes": 414366,
+      "wurzel": {
+        "width": "606mm",
+        "height": "456mm",
+        "viewBox": "-6 -6 1212 912",
+        "xmlns": "http://www.w3.org/2000/svg"
+      },
+      "kreise": 1395,
+      "beabsichtigteKreise": 1395,
+      "kreiseStimmen": true,
+      "verboteneElemente": [],
+      "fehlerhafteZahlen": 0,
+      "unzulaessigeAttribute": [],
+      "offeneVerweise": [],
+      "idsEindeutig": true,
+      "ebenen": [
+        "ebene-papier",
+        "ebene-hintergrund",
+        "ebene-verbindungen",
+        "ebene-gruppen",
+        "ebene-saum"
+      ]
+    },
+    "sonne-ohne-beschnitt": {
+      "datei": "pruefung/floralia_sonnenstand_seed-41_mondstein_600x450mm_beschnitt-0mm.svg",
+      "bytes": 414133,
+      "wurzel": {
+        "width": "600mm",
+        "height": "450mm",
+        "viewBox": "0 0 1200 900",
+        "xmlns": "http://www.w3.org/2000/svg"
+      },
+      "kreise": 1393,
+      "beabsichtigteKreise": 1393,
+      "kreiseStimmen": true,
+      "verboteneElemente": [],
+      "fehlerhafteZahlen": 0,
+      "unzulaessigeAttribute": [],
+      "offeneVerweise": [],
+      "idsEindeutig": true,
+      "ebenen": [
+        "ebene-papier",
+        "ebene-hintergrund",
+        "ebene-verbindungen",
+        "ebene-gruppen",
+        "ebene-saum"
+      ]
+    },
+    "begegnung": {
+      "datei": "floralia_begegnung_seed-6021-2909_saphir-und-kupfer_450x600mm_beschnitt-3mm.svg",
+      "bytes": 981750,
+      "wurzel": {
+        "width": "456mm",
+        "height": "606mm",
+        "viewBox": "-6 -6 912 1212",
+        "xmlns": "http://www.w3.org/2000/svg"
+      },
+      "kreise": 1851,
+      "beabsichtigteKreise": 1851,
+      "kreiseStimmen": true,
+      "verboteneElemente": [],
+      "fehlerhafteZahlen": 0,
+      "unzulaessigeAttribute": [],
+      "offeneVerweise": [],
+      "idsEindeutig": true,
+      "ebenen": [
+        "ebene-papier",
+        "ebene-hintergrund",
+        "ebene-aeste-a",
+        "ebene-aeste-b",
+        "ebene-gruppen-a",
+        "ebene-gruppen-b",
+        "ebene-saum"
+      ]
+    },
+    "begegnung-ohne-beschnitt": {
+      "datei": "pruefung/floralia_begegnung_seed-6021-2909_saphir-und-kupfer_450x600mm_beschnitt-0mm.svg",
+      "bytes": 975515,
+      "wurzel": {
+        "width": "450mm",
+        "height": "600mm",
+        "viewBox": "0 0 900 1200",
+        "xmlns": "http://www.w3.org/2000/svg"
+      },
+      "kreise": 1821,
+      "beabsichtigteKreise": 1821,
+      "kreiseStimmen": true,
+      "verboteneElemente": [],
+      "fehlerhafteZahlen": 0,
+      "unzulaessigeAttribute": [],
+      "offeneVerweise": [],
+      "idsEindeutig": true,
+      "ebenen": [
+        "ebene-papier",
+        "ebene-hintergrund",
+        "ebene-aeste-a",
+        "ebene-aeste-b",
+        "ebene-gruppen-a",
+        "ebene-gruppen-b",
+        "ebene-saum"
+      ]
+    }
+  },
+  "druckvorpruefung": {
+    "mineral": {
+      "schwelleMm": 0.1,
+      "schmalsteKonturMm": 0.13350466336725872,
+      "schmalsterAstMm": 0.26149999999999984,
+      "kleinsterKreisMm": 1.1088554065711798,
+      "kritisch": 0,
+      "nachArt": {
+        "kontur": 0,
+        "ast": 0,
+        "linie": 0,
+        "kreis": 0
+      }
+    },
+    "sonne": {
+      "schwelleMm": 0.1,
+      "schmalsteKonturMm": 0.12,
+      "schmalsterAstMm": null,
+      "kleinsterKreisMm": 0.76692161913471,
+      "kritisch": 0,
+      "nachArt": {
+        "kontur": 0,
+        "ast": 0,
+        "linie": 0,
+        "kreis": 0
+      }
+    },
+    "begegnung": {
+      "schwelleMm": 0.1,
+      "schmalsteKonturMm": 0.12757747207388145,
+      "schmalsterAstMm": 0.20994999999999997,
+      "kleinsterKreisMm": 0.7201639844371258,
+      "kritisch": 0,
+      "nachArt": {
+        "kontur": 0,
+        "ast": 0,
+        "linie": 0,
+        "kreis": 0
+      }
+    }
+  },
+  "canvasVsResvg": {
+    "mineral": {
+      "pixel": "2424×1824",
+      "geometrieHashGleich": true,
+      "mittelRGB": [
+        0.217,
+        0.191,
+        0.182
+      ],
+      "mittel": 0.197,
+      "max": 73,
+      "anteilUeber32": 0.00018,
+      "grenzwert": 3,
+      "bestanden": true
+    },
+    "mineral-ohne": {
+      "pixel": "2400×1800",
+      "geometrieHashGleich": true,
+      "mittelRGB": [
+        0.221,
+        0.194,
+        0.186
+      ],
+      "mittel": 0.2,
+      "max": 81,
+      "anteilUeber32": 0.00018,
+      "grenzwert": 3,
+      "bestanden": true
+    },
+    "sonne": {
+      "pixel": "2424×1824",
+      "geometrieHashGleich": true,
+      "mittelRGB": [
+        0.182,
+        0.178,
+        0.176
+      ],
+      "mittel": 0.179,
+      "max": 52,
+      "anteilUeber32": 0.00008,
+      "grenzwert": 3,
+      "bestanden": true
+    },
+    "sonne-ohne": {
+      "pixel": "2400×1800",
+      "geometrieHashGleich": true,
+      "mittelRGB": [
+        0.186,
+        0.182,
+        0.18
+      ],
+      "mittel": 0.183,
+      "max": 52,
+      "anteilUeber32": 0.00008,
+      "grenzwert": 3,
+      "bestanden": true
+    },
+    "begegnung": {
+      "pixel": "1824×2424",
+      "geometrieHashGleich": true,
+      "mittelRGB": [
+        0.256,
+        0.239,
+        0.213
+      ],
+      "mittel": 0.236,
+      "max": 118,
+      "anteilUeber32": 0.00031,
+      "grenzwert": 3,
+      "bestanden": true
+    },
+    "begegnung-ohne": {
+      "pixel": "1800×2400",
+      "geometrieHashGleich": true,
+      "mittelRGB": [
+        0.258,
+        0.241,
+        0.215
+      ],
+      "mittel": 0.238,
+      "max": 104,
+      "anteilUeber32": 0.00031,
+      "grenzwert": 3,
+      "bestanden": true
+    }
+  },
+  "beschnitt": {
+    "mineral": {
+      "resvg": {
+        "mittelRGB": [
+          0,
+          0,
+          0
+        ],
+        "mittel": 0,
+        "max": 81,
+        "anteilUeber32": 0,
+        "bestanden": true
+      },
+      "canvas": {
+        "mittelRGB": [
+          0,
+          0,
+          0
+        ],
+        "mittel": 0,
+        "max": 34,
+        "anteilUeber32": 0,
+        "bestanden": true
+      }
+    },
+    "sonne": {
+      "resvg": {
+        "mittelRGB": [
+          0,
+          0,
+          0
+        ],
+        "mittel": 0,
+        "max": 14,
+        "anteilUeber32": 0,
+        "bestanden": true
+      },
+      "canvas": {
+        "mittelRGB": [
+          0,
+          0,
+          0
+        ],
+        "mittel": 0,
+        "max": 4,
+        "anteilUeber32": 0,
+        "bestanden": true
+      }
+    },
+    "begegnungHochformat": {
+      "resvg": {
+        "mittelRGB": [
+          0.001,
+          0.001,
+          0.001
+        ],
+        "mittel": 0.001,
+        "max": 99,
+        "anteilUeber32": 0.00001,
+        "bestanden": true
+      }
+    },
+    "testkreis": {
+      "imSvgMitBeschnitt": true,
+      "imSvgOhneBeschnitt": false,
+      "pixelImBeschnitt": [
+        255,
+        0,
+        0
+      ]
+    }
+  },
+  "rsvgConvert": {
+    "version": "rsvg-convert version 2.58.0",
+    "mineral": {
+      "groesse": "2400×1800",
+      "vergleichMitResvg": {
+        "mittelRGB": [
+          0.274,
+          0.233,
+          0.228
+        ],
+        "mittel": 0.245,
+        "max": 80,
+        "anteilUeber32": 0.00016
+      },
+      "vergleichMitCanvas": {
+        "mittelRGB": [
+          0.347,
+          0.297,
+          0.288
+        ],
+        "mittel": 0.311,
+        "max": 83,
+        "anteilUeber32": 0.00057
+      }
+    },
+    "sonne": {
+      "groesse": "2400×1800",
+      "vergleichMitResvg": {
+        "mittelRGB": [
+          0.213,
+          0.21,
+          0.226
+        ],
+        "mittel": 0.216,
+        "max": 74,
+        "anteilUeber32": 0.00012
+      },
+      "vergleichMitCanvas": {
+        "mittelRGB": [
+          0.266,
+          0.257,
+          0.265
+        ],
+        "mittel": 0.263,
+        "max": 85,
+        "anteilUeber32": 0.00036
+      }
+    },
+    "begegnung": {
+      "groesse": "1800×2400",
+      "vergleichMitResvg": {
+        "mittelRGB": [
+          0.288,
+          0.27,
+          0.241
+        ],
+        "mittel": 0.266,
+        "max": 96,
+        "anteilUeber32": 0.00039
+      },
+      "vergleichMitCanvas": {
+        "mittelRGB": [
+          0.33,
+          0.306,
+          0.273
+        ],
+        "mittel": 0.303,
+        "max": 76,
+        "anteilUeber32": 0.0007
+      }
+    }
+  },
+  "imagemagick": {
+    "version": "Version: ImageMagick 6.9.12-98 Q16 x86_64 18038 https://legacy.imagemagick.org",
+    "groesse": "2268×1701",
+    "vergleichMitResvg": {
+      "mittelRGB": [
+        0.384,
+        0.372,
+        0.388
+      ],
+      "mittel": 0.381,
+      "max": 97,
+      "anteilUeber32": 0.00125
+    }
+  },
+  "inkscape": {
+    "version": "Inkscape 1.2.2 (b0a8486541, 2022-12-01)",
+    "mineral": {
+      "groesse": "2400×1800",
+      "vergleichMitResvg": {
+        "mittelRGB": [
+          0.274,
+          0.233,
+          0.228
+        ],
+        "mittel": 0.245,
+        "max": 80,
+        "anteilUeber32": 0.00016
+      },
+      "objekte": 1094,
+      "ebenen": [
+        "ebene-papier",
+        "ebene-hintergrund",
+        "ebene-aeste",
+        "ebene-gruppen",
+        "ebene-facetten",
+        "ebene-saum"
+      ],
+      "kreiseImSvg": 822,
+      "kreiseVonInkscapeGefunden": 822
+    },
+    "sonne": {
+      "groesse": "2400×1800",
+      "vergleichMitResvg": {
+        "mittelRGB": [
+          0.213,
+          0.21,
+          0.226
+        ],
+        "mittel": 0.216,
+        "max": 74,
+        "anteilUeber32": 0.00012
+      },
+      "objekte": 2657,
+      "ebenen": [
+        "ebene-papier",
+        "ebene-hintergrund",
+        "ebene-verbindungen",
+        "ebene-gruppen",
+        "ebene-saum"
+      ],
+      "kreiseImSvg": 1393,
+      "kreiseVonInkscapeGefunden": 1393
+    },
+    "begegnung": {
+      "groesse": "1800×2400",
+      "vergleichMitResvg": {
+        "mittelRGB": [
+          0.288,
+          0.27,
+          0.241
+        ],
+        "mittel": 0.266,
+        "max": 96,
+        "anteilUeber32": 0.00039
+      },
+      "objekte": 2455,
+      "ebenen": [
+        "ebene-papier",
+        "ebene-hintergrund",
+        "ebene-aeste-a",
+        "ebene-aeste-b",
+        "ebene-gruppen-a",
+        "ebene-gruppen-b",
+        "ebene-saum"
+      ],
+      "kreiseImSvg": 1821,
+      "kreiseVonInkscapeGefunden": 1821
+    },
+    "pdfVektorExportBytes": 170140
+  },
+  "vergleichstafel": {
+    "palette": "Tusche",
+    "seeds": [
+      41,
+      817,
+      6021
+    ],
+    "seedB": "Seed + 2088 (Begegnung, zweites Feld)",
+    "geometrien": [
+      "fadc77a2",
+      "4d501e19",
+      "c6ff236b",
+      "b10eb054",
+      "72fdda66",
+      "d641c02e",
+      "11f211d2",
+      "e32bf52f",
+      "8438992b"
+    ]
+  },
+  "palettenGeometrie": {
+    "mineral": {
+      "geometrieIdentisch": true,
+      "hash": "4d501e19"
+    },
+    "sonne": {
+      "geometrieIdentisch": true,
+      "hash": "b10eb054"
+    },
+    "begegnung": {
+      "geometrieIdentisch": true,
+      "hash": "36952068"
+    }
+  },
+  "druckPng": {
+    "mineral": {
+      "datei": "druck/mineral-turmalin-4800x3600.png",
+      "pixel": "4800×3600",
+      "detail": "druck/mineral-detail-400.png",
+      "detailMitte": "insel-m1"
+    },
+    "sonne": {
+      "datei": "druck/sonne-mondstein-4800x3600.png",
+      "pixel": "4800×3600",
+      "detail": "druck/sonne-detail-400.png",
+      "detailMitte": "r1872"
+    },
+    "begegnung": {
+      "datei": "druck/begegnung-saphir-kupfer-3600x4800.png",
+      "pixel": "3600×4800",
+      "detail": "druck/begegnung-detail-400.png",
+      "detailMitte": "B-g272"
+    }
+  },
+  "bahnMasken": [
+    {
+      "fall": "Mineralgarten, schmalste Bahn 2 %",
+      "kleinsterAbstandE": 2.624,
+      "bahnPixel": 11038,
+      "bedruckteBahnPixel": 0,
+      "kreise": 800,
+      "begrenzteKreise": 0
+    },
+    {
+      "fall": "Mineralgarten, breiteste Bahn 35 %",
+      "kleinsterAbstandE": 0.3,
+      "bahnPixel": 234996,
+      "bedruckteBahnPixel": 0,
+      "kreise": 467,
+      "begrenzteKreise": 31
+    },
+    {
+      "fall": "Sonnenstand, steile Kurve",
+      "kleinsterAbstandE": 0.325,
+      "bahnPixel": 103367,
+      "bedruckteBahnPixel": 0,
+      "kreise": 778,
+      "begrenzteKreise": 9
+    },
+    {
+      "fall": "Sonnenstand, hohe Dichte",
+      "kleinsterAbstandE": 0.334,
+      "bahnPixel": 15510,
+      "bedruckteBahnPixel": 0,
+      "kreise": 3056,
+      "begrenzteKreise": 1
+    },
+    {
+      "fall": "Begegnung, 16:9",
+      "kleinsterAbstandE": 1.018,
+      "bahnPixel": 11787,
+      "bedruckteBahnPixel": 0,
+      "kreise": 2917,
+      "begrenzteKreise": 0
+    },
+    {
+      "fall": "Begegnung, 9:16, hohe Dichte",
+      "kleinsterAbstandE": 1.17,
+      "bahnPixel": 39707,
+      "bedruckteBahnPixel": 0,
+      "kreise": 4372,
+      "begrenzteKreise": 0
+    }
+  ],
+  "buildPruefung": {
+    "dateien": [
+      "dist/assets/index-D-jOd4jJ.css",
+      "dist/assets/generate-D_2Hqxr2.js",
+      "dist/assets/index-B5fLf0h6.js",
+      "dist/index.html"
+    ],
+    "bilderImBuild": 0,
+    "altgeometrie": false
+  }
+}

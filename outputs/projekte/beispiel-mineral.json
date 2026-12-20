@@ -1,0 +1,93 @@
+{
+  "format": "floralia-projekt",
+  "schema": 2,
+  "generatorVersion": "2.0.0",
+  "algorithm": "geo-2.0",
+  "prng": "floralia-prng-2",
+  "settings": {
+    "kind": "mineral",
+    "seed": 817,
+    "seedB": 0,
+    "paletteId": "turmalin",
+    "customColors": [
+      "#f4efe6",
+      "#2a2630",
+      "#3e6f8e",
+      "#c98a5a",
+      "#b5344c"
+    ],
+    "aspect": "4:3",
+    "focusX": 0.5,
+    "focusY": 0.5,
+    "path": null,
+    "starts": null,
+    "startsB": null,
+    "center": null,
+    "emphasis": null,
+    "facets": true,
+    "showBackground": true,
+    "params": {
+      "branchAmount": 72,
+      "depth": 5,
+      "spread": 38,
+      "irregularity": 35,
+      "trunkWidth": 7,
+      "fineness": 65,
+      "bloomAmount": 70,
+      "size": 100,
+      "sizeSpread": 60,
+      "circlesPerGroup": 18,
+      "innerRings": 2,
+      "packingGap": 8,
+      "outlineShare": 28,
+      "strokeScale": 100,
+      "opacity": 78,
+      "accentShare": 8,
+      "pathWidth": 7,
+      "edgeDensity": 60,
+      "background": 45,
+      "crop": 100,
+      "facetShare": 50,
+      "opening": 60,
+      "fieldRatio": 50
+    },
+    "overrides": {}
+  },
+  "export": {
+    "widthMm": 600,
+    "heightMm": 450,
+    "bleedMm": 3,
+    "fit": "cover",
+    "transparent": false,
+    "thresholdMm": 0.1,
+    "minStrokeFix": false,
+    "ppi": 300,
+    "showTrim": true,
+    "lockAspect": true
+  },
+  "variants": [],
+  "lineage": [],
+  "notes": "Beispielprojekt: Startkomposition Mineralgarten, Turmalin, Seed 817.",
+  "review": [
+    {
+      "state": "offen",
+      "comment": ""
+    },
+    {
+      "state": "offen",
+      "comment": ""
+    },
+    {
+      "state": "offen",
+      "comment": ""
+    },
+    {
+      "state": "offen",
+      "comment": ""
+    },
+    {
+      "state": "offen",
+      "comment": ""
+    }
+  ]
+}

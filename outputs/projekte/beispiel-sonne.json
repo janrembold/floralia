@@ -1,0 +1,93 @@
+{
+  "format": "floralia-projekt",
+  "schema": 2,
+  "generatorVersion": "2.0.0",
+  "algorithm": "geo-2.0",
+  "prng": "floralia-prng-2",
+  "settings": {
+    "kind": "sonne",
+    "seed": 41,
+    "seedB": 0,
+    "paletteId": "mondstein",
+    "customColors": [
+      "#f4efe6",
+      "#2a2630",
+      "#3e6f8e",
+      "#c98a5a",
+      "#b5344c"
+    ],
+    "aspect": "4:3",
+    "focusX": 0.5,
+    "focusY": 0.5,
+    "path": null,
+    "starts": null,
+    "startsB": null,
+    "center": null,
+    "emphasis": null,
+    "facets": true,
+    "showBackground": true,
+    "params": {
+      "branchAmount": 55,
+      "depth": 5,
+      "spread": 40,
+      "irregularity": 40,
+      "trunkWidth": 3.2,
+      "fineness": 50,
+      "bloomAmount": 62,
+      "size": 100,
+      "sizeSpread": 65,
+      "circlesPerGroup": 14,
+      "innerRings": 2,
+      "packingGap": 10,
+      "outlineShare": 35,
+      "strokeScale": 100,
+      "opacity": 82,
+      "accentShare": 7,
+      "pathWidth": 8,
+      "edgeDensity": 55,
+      "background": 50,
+      "crop": 100,
+      "facetShare": 50,
+      "opening": 62,
+      "fieldRatio": 50
+    },
+    "overrides": {}
+  },
+  "export": {
+    "widthMm": 600,
+    "heightMm": 450,
+    "bleedMm": 3,
+    "fit": "cover",
+    "transparent": false,
+    "thresholdMm": 0.1,
+    "minStrokeFix": false,
+    "ppi": 300,
+    "showTrim": true,
+    "lockAspect": true
+  },
+  "variants": [],
+  "lineage": [],
+  "notes": "Beispielprojekt: Startkomposition Sonnenstand, Mondstein, Seed 41.",
+  "review": [
+    {
+      "state": "offen",
+      "comment": ""
+    },
+    {
+      "state": "offen",
+      "comment": ""
+    },
+    {
+      "state": "offen",
+      "comment": ""
+    },
+    {
+      "state": "offen",
+      "comment": ""
+    },
+    {
+      "state": "offen",
+      "comment": ""
+    }
+  ]
+}

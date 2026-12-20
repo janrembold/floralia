@@ -1,0 +1,93 @@
+{
+  "format": "floralia-projekt",
+  "schema": 2,
+  "generatorVersion": "2.0.0",
+  "algorithm": "geo-2.0",
+  "prng": "floralia-prng-2",
+  "settings": {
+    "kind": "begegnung",
+    "seed": 6021,
+    "seedB": 2909,
+    "paletteId": "saphir-kupfer",
+    "customColors": [
+      "#f4efe6",
+      "#2a2630",
+      "#3e6f8e",
+      "#c98a5a",
+      "#b5344c"
+    ],
+    "aspect": "3:4",
+    "focusX": 0.5,
+    "focusY": 0.5,
+    "path": null,
+    "starts": null,
+    "startsB": null,
+    "center": null,
+    "emphasis": null,
+    "facets": true,
+    "showBackground": true,
+    "params": {
+      "branchAmount": 70,
+      "depth": 6,
+      "spread": 52,
+      "irregularity": 45,
+      "trunkWidth": 6,
+      "fineness": 70,
+      "bloomAmount": 72,
+      "size": 100,
+      "sizeSpread": 60,
+      "circlesPerGroup": 12,
+      "innerRings": 1,
+      "packingGap": 12,
+      "outlineShare": 30,
+      "strokeScale": 100,
+      "opacity": 76,
+      "accentShare": 10,
+      "pathWidth": 4.5,
+      "edgeDensity": 65,
+      "background": 40,
+      "crop": 100,
+      "facetShare": 50,
+      "opening": 60,
+      "fieldRatio": 50
+    },
+    "overrides": {}
+  },
+  "export": {
+    "widthMm": 450,
+    "heightMm": 600,
+    "bleedMm": 3,
+    "fit": "cover",
+    "transparent": false,
+    "thresholdMm": 0.1,
+    "minStrokeFix": false,
+    "ppi": 300,
+    "showTrim": true,
+    "lockAspect": true
+  },
+  "variants": [],
+  "lineage": [],
+  "notes": "Beispielprojekt: Startkomposition Begegnung, Saphir & Kupfer, Seeds 6021 / 2909.",
+  "review": [
+    {
+      "state": "offen",
+      "comment": ""
+    },
+    {
+      "state": "offen",
+      "comment": ""
+    },
+    {
+      "state": "offen",
+      "comment": ""
+    },
+    {
+      "state": "offen",
+      "comment": ""
+    },
+    {
+      "state": "offen",
+      "comment": ""
+    }
+  ]
+}

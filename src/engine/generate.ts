@@ -27,6 +27,8 @@ import { SCENE_VERSION, type CircleCmd, type DrawCmd, type GroupInfo, type Layer
 export const GENERATOR_VERSION = '2.0.0';
 export const GENERATOR_ID = `floralia-${GENERATOR_VERSION}/${ALGORITHM_VERSION}`;
 export const MAX_CIRCLES = 400000;
+/** Mindestknotenzahl eines Wurzelbaums, damit er gezeichnet wird */
+const STUB_NODES = 16;
 
 export class BudgetError extends Error {
   constructor(message: string, readonly reducible: string[]) {
@@ -296,8 +298,11 @@ export function generateScene(s: Settings): Scene {
   let activeCount = 0;
   if (comp.skeletons.length) {
     for (const skel of comp.skeletons) {
+      // Stümpfe: Startpunkte, deren Wachstum keine Zielpunkte erreichte, bleiben unsichtbar
+      const perRoot = new Map<number, number>();
+      for (const b of skel.branches) perRoot.set(b.root, (perRoot.get(b.root) ?? 0) + b.nodes.length);
       const a = activeBranches(skel.branches, p.branchAmount / 100, p.depth, forced);
-      a.forEach((id) => active.add(id));
+      for (const b of skel.branches) if (a.has(b.id) && (perRoot.get(b.root) ?? 0) >= STUB_NODES) active.add(b.id);
     }
     const shapes = branchShapes(s, comp);
     const split = s.kind === 'begegnung';
