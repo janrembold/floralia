@@ -40,6 +40,8 @@ function nominalRadius(u: number, v: number, kind: Candidate['kind'], crown: num
   return 55 + 75 * ((x - 0.88) / 0.12) ** 1.5;
 }
 
+const KIND_TAG = { spitze: 't', knoten: 'n', seite: 'z' } as const;
+
 export function buildCandidates(seed: number, key: string, branches: Branch[], field: Field, margin: number): Candidate[] {
   const cands: Candidate[] = [];
   const W = field.width;
@@ -51,7 +53,7 @@ export function buildCandidates(seed: number, key: string, branches: Branch[], f
     const tipLen = cum[b.tipIndex];
     const push = (kind: Candidate['kind'], k: number, x: number, y: number, theta: number) => {
       if (x < -margin || x > W + margin || y < -margin || y > H + margin) return;
-      const id = `${b.id}-${kind[0]}${k}`;
+      const id = `${b.id}-${KIND_TAG[kind]}${k}`;
       const crown = clamp(fieldWeight(field, x, y), 0, 1);
       const rNom = nominalRadius(unit(seed, key, 'groesse', id), unit(seed, key, 'groesse2', id), kind, crown);
       const fu = unit(seed, key, 'familie', id);
