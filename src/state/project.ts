@@ -1,8 +1,9 @@
+import { BACKDROP_IDS } from '../engine/backdrop';
 import { HEX_RE } from '../engine/color';
 import { GENERATOR_VERSION } from '../engine/generate';
 import { CUSTOM_DEFAULT, PALETTES, paletteLabel, resolvePalette } from '../engine/palettes';
 import {
-  ASPECTS, defaultSettings, KINDS, MAX_PATH_POINTS, MIN_PATH_POINTS, PARAM_SPECS, type Aspect, type GroupOverride, type Kind, type Pt, type Settings,
+  ASPECTS, defaultSettings, KINDS, MAX_PATH_POINTS, MIN_PATH_POINTS, PARAM_BY_KEY, PARAM_SPECS, type Aspect, type GroupOverride, type Kind, type Pt, type Settings,
 } from '../engine/params';
 import { ALGORITHM_VERSION, PRNG_VERSION } from '../engine/random';
 import { MAX_BLEED_MM, MAX_FORMAT_MM, MIN_FORMAT_MM, type Fit } from '../render/printGeometry';
@@ -175,8 +176,11 @@ export function validateSettings(raw: unknown, path = 'settings'): Settings {
     throw new ProjectError(`${path}.customColors braucht fünf Farben im Format #RRGGBB.`);
   }
   if (!isObj(raw.params)) throw new ProjectError(`${path}.params fehlt.`);
+  // Projekte vor Einführung der Hintergrundfläche: Regler fehlt → Startwert
+  const rawParams: Record<string, unknown> = raw.params.backdropAmount === undefined
+    ? { ...raw.params, backdropAmount: PARAM_BY_KEY.backdropAmount.start[kind as Kind] ?? 60 } : raw.params;
   const params = {} as Settings['params'];
-  for (const spec of PARAM_SPECS) params[spec.key] = num(raw.params, spec.key, spec.min, spec.max, `${path}.params`, spec.step >= 1);
+  for (const spec of PARAM_SPECS) params[spec.key] = num(rawParams, spec.key, spec.min, spec.max, `${path}.params`, spec.step >= 1);
   const ov = raw.overrides;
   if (!isObj(ov)) throw new ProjectError(`${path}.overrides fehlt.`);
   const overrides: Record<string, GroupOverride> = {};
@@ -204,6 +208,7 @@ export function validateSettings(raw: unknown, path = 'settings'): Settings {
     emphasis: raw.emphasis === null ? null : pt(raw.emphasis, `${path}.emphasis`),
     facets: bool(raw, 'facets', path),
     showBackground: bool(raw, 'showBackground', path),
+    backdrop: raw.backdrop === undefined ? 'ohne' : oneOf(raw, 'backdrop', BACKDROP_IDS, path),
     params,
     overrides,
   };

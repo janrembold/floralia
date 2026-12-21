@@ -3,6 +3,7 @@ import {
   ASPECTS, defaultParams, MAX_PATH_POINTS, MIN_PATH_POINTS, paramHelp, paramLabel, PARAM_BY_KEY, visibleParams,
   type Aspect, type Group, type ParamKey, type Params, type Settings,
 } from '../engine/params';
+import { BACKDROPS, type Backdrop } from '../engine/backdrop';
 import { seedFromText } from '../engine/random';
 import type { Scene } from '../engine/scene';
 import { Slider } from './Slider';
@@ -43,7 +44,8 @@ export function ParamSlider({ s, k, edit, testPrefix = 'slider' }: { s: Settings
 }
 
 export function Controls({ s, edit, scene }: { s: Settings; edit: SettingsEdit; scene: Scene | null }) {
-  const specs = visibleParams(s.kind);
+  // Der Regler der Hintergrundfläche steht direkt unter ihrer Auswahl.
+  const specs = visibleParams(s.kind).filter((x) => x.key !== 'backdropAmount');
   const groups = (Object.keys(GROUP_LABEL) as Group[]).filter((g) => specs.some((x) => x.group === g));
   const bahn = scene?.guides.handles.filter((h) => h.role === 'bahn') ?? [];
   const off = scene?.guides.pathOffset ?? { x: 0, y: 0 };
@@ -102,6 +104,19 @@ export function Controls({ s, edit, scene }: { s: Settings; edit: SettingsEdit; 
           ) : null}
           <label><input type="checkbox" checked={s.showBackground} onChange={(e) => edit.commit({ ...s, showBackground: e.target.checked })} data-testid="show-background" /> Blasse Hintergrundlinien</label>
         </div>
+        <label className="field">
+          <span>Hintergrundfläche</span>
+          <select value={s.backdrop} onChange={(e) => edit.commit({ ...s, backdrop: e.target.value as Backdrop })} data-testid="backdrop"
+            title={BACKDROPS.find((b) => b.id === s.backdrop)?.help}>
+            {BACKDROPS.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
+          </select>
+        </label>
+        {s.backdrop !== 'ohne' ? (
+          <>
+            <p className="hint">{BACKDROPS.find((b) => b.id === s.backdrop)?.help} Ein anderer Seed ergibt eine andere Anordnung.</p>
+            <ParamSlider s={s} k="backdropAmount" edit={edit} />
+          </>
+        ) : null}
         {s.kind === 'begegnung' ? <TextSeeds s={s} edit={edit} /> : null}
       </section>
 

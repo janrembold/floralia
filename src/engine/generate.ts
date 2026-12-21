@@ -11,6 +11,7 @@
  * verändern keine Kandidatengeometrie.
  */
 
+import { BACKDROP_LAYER, BACKDROPS, backdropCommands } from './backdrop';
 import { activeBranches, outline, smoothBranch, type Branch } from './colonize';
 import { GEOMETRY_MARGIN, type Composition, type GroupSeed, type Skeleton } from './compose';
 import { composeBegegnung } from './begegnung';
@@ -270,6 +271,16 @@ export function generateScene(s: Settings): Scene {
   const sk = p.strokeScale / 100;
   const bg = p.background / 100;
   const dark = colors.darkPaper;
+
+  /* --- Hintergrundfläche (optional) --- */
+  if (s.backdrop !== 'ohne' && p.backdropAmount > 0) {
+    const fl = backdropCommands(s.backdrop, comp, colors, p.backdropAmount / 100, s.seed, s.kind)
+      .filter((c) => c.kind !== 'circle' || visible(c.cx - c.r, c.cy - c.r, c.cx + c.r, c.cy + c.r));
+    if (fl.length) {
+      layers.push({ id: BACKDROP_LAYER, label: `Fläche · ${BACKDROPS.find((b) => b.id === s.backdrop)!.label}`, group: 'background' });
+      commands.push(...fl);
+    }
+  }
 
   /* --- Hintergrund --- */
   if (s.showBackground && bg > 0) {

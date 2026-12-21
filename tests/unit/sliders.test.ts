@@ -15,10 +15,13 @@ function samePositions(a: Scene, b: Scene) {
 
 describe('Jeder sichtbare Regler wirkt', () => {
   for (const kind of KIND_IDS) {
-    const base = scene(kind);
+    const plain = scene(kind);
     for (const spec of visibleParams(kind)) {
       it(`${kind}: ${spec.key}`, () => {
-        const results = [spec.min, spec.max].map((v) => scene(kind, {}, { [spec.key]: v }));
+        // Der Flächenregler wirkt nur, wenn eine Hintergrundfläche gewählt ist.
+        const extra = spec.key === 'backdropAmount' ? { backdrop: 'nebel' as const } : {};
+        const base = spec.key === 'backdropAmount' ? scene(kind, extra) : plain;
+        const results = [spec.min, spec.max].map((v) => scene(kind, extra, { [spec.key]: v }));
         expect(results.some((r) => look(r) !== look(base)), 'Bild ändert sich').toBe(true);
         if (spec.geometric && !(kind === 'sonne' && (spec.key === 'trunkWidth' || spec.key === 'fineness'))) {
           expect(results.some((r) => geometryHash(r) !== geometryHash(base)), 'Geometrie ändert sich').toBe(true);

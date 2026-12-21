@@ -22,6 +22,7 @@ npm test               # Vitest: Engine, Mengen, Regler, Bahn, Export, Projekt, 
 npm run test:browser   # Playwright: 1440 × 900 und 390 × 844 (baut vorher)
 npm run outputs        # Beispielausgaben, Tafeln, Renderer-Abgleich nach outputs/ (ca. 1 Minute)
 npm run einzelbilder   # Einzelbilder mit je einer Pflanze nach outputs/einzelbilder/
+BACKDROP=nebel npm run einzelbilder   # dieselben Einzelbilder mit Hintergrundfläche (nebel, lichtpunkte, zweige, horizont)
 ```
 
 `npm run outputs` braucht Chromium (Playwright) und `@resvg/resvg-js`. Sind `rsvg-convert`, ImageMagick (`convert`, `montage`) und Inkscape installiert, prüft es auch mit diesen Programmen. Fehlt eines, steht das im Bericht als „nicht geprüft“.
@@ -44,6 +45,8 @@ Die Gegenstücke ohne Beschnitt liegen in `outputs/pruefung/`.
 - [Masken der freien Bahn](outputs/pruefung/bahn-masken.png): blau = freie Bahn, rot wäre bedruckte Bahn (es gibt keine roten Pixel)
 
 **Einzelbilder** in [`outputs/einzelbilder/`](outputs/einzelbilder/) ([Übersicht](outputs/einzelbilder/uebersicht.png)): je Bildtyp drei Bilder mit nur einer Pflanze, jeweils in einer eigenen Farbwelt. Erzeugt mit `npm run einzelbilder` (nach `npm run outputs` erneut ausführen, weil dieses `outputs/` leert). Die Pflanzen kommen unverändert aus der Engine. Das Skript wählt nur aus und rahmt neu: Mineralgarten mit einer einzigen Ader und den daran hängenden Inseln, Sonnenstand als Blütenkopf ohne Bahnsaum, Begegnung nur mit dem ersten, feinen Feld und einem Stamm. Mineralgarten und Begegnung wachsen von unten ins Bild, der Stamm läuft in den Beschnitt. Formate: Mineralgarten 450 × 600 mm, die anderen 600 × 450 mm, jeweils 3 mm Beschnitt.
+
+**Hintergrundflächen** (optional, im Editor unter „Freie Bahn und Punkte“ → *Hintergrundfläche*, mit Regler *Stärke der Fläche*): vier Varianten, die hinter den Pflanzen liegen und den Weißraum auflockern, angelehnt an Lippmanns Hintergründe, aber eigenständig. *Farbnebel*: aquarellartige Wolken in Palettentönen, kühl oben, warm unten, mit hellen Aussparungen. *Lichtpunkte*: weich überlagerte, in Nestern verdichtete Punkte und blasse Ringe. *Schattenzweige*: blasse, verzweigte Silhouetten weit hinter dem Motiv über einem leichten Bodenschleier. *Horizont*: ein kühler Schleier oben, ein warmer unten, dazwischen helle Tupfen. Alles besteht nur aus transparenten Kreisen und Kurven (kein Filter, kein Verlauf), liegt als unterste Ebene „Hintergrund · Fläche · …“ im SVG und hält die freie Bahn frei. Die Anordnung folgt dem Seed, der Regler ändert nur die Deckkraft. Standard ist „Ohne“; ältere Projektdateien laden unverändert. Vergleich: [`outputs/hintergrundflaechen-vergleich.png`](outputs/hintergrundflaechen-vergleich.png), Einzelbilder mit Fläche in `outputs/einzelbilder-flaeche-*/`.
 
 | Bildtyp | Farbwelt · Seed |
 |---|---|

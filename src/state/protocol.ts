@@ -1,3 +1,4 @@
+import { BACKDROPS } from '../engine/backdrop';
 import { KINDS, paramLabel, visibleParams } from '../engine/params';
 import { paletteLabel, resolvePalette } from '../engine/palettes';
 import type { Scene } from '../engine/scene';
@@ -74,6 +75,7 @@ export function protocolEntries(project: Project, scene: Scene | null): Protocol
     if (parts.length) out.push({ origin: 'bewusst', what: `Kreisgruppe ${id}`, value: parts.join(', ') });
   }
   if (s.kind === 'mineral' && !s.facets) out.push({ origin: 'bewusst', what: 'Facettenlinien', value: 'ausgeschaltet' });
+  if (s.backdrop !== 'ohne') out.push({ origin: 'bewusst', what: 'Hintergrundfläche', value: BACKDROPS.find((b) => b.id === s.backdrop)!.label });
   if (!s.showBackground) out.push({ origin: 'bewusst', what: 'Hintergrundlinien', value: 'ausgeschaltet' });
   return out;
 }

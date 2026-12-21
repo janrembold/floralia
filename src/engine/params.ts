@@ -1,3 +1,5 @@
+import type { Backdrop } from './backdrop';
+
 /** Bildtypen, Einstellungen, Regler mit Bereichen, Startwerten und Sichtbarkeit je Bildtyp. */
 
 export type Kind = 'mineral' | 'sonne' | 'begegnung';
@@ -34,6 +36,8 @@ export interface Params {
   pathWidth: number;
   edgeDensity: number;
   background: number;
+  /** Deckkraft der optionalen Hintergrundfläche */
+  backdropAmount: number;
   crop: number;
   // Bildtyp
   facetShare: number;
@@ -77,6 +81,8 @@ export interface Settings {
   facets: boolean;
   /** blasse Hintergrundlinien */
   showBackground: boolean;
+  /** optionale Hintergrundfläche hinter den Pflanzen */
+  backdrop: Backdrop;
   params: Params;
   overrides: Record<string, GroupOverride>;
 }
@@ -152,6 +158,8 @@ export const PARAM_SPECS: ParamSpec[] = [
     help: 'Verdichtung von Zielpunkten und Kreisen an den Rändern der Bahn, dazu der Saum aus kleinen Kreisen.' },
   { key: 'background', label: 'Hintergrundintensität', min: 0, max: 100, step: 1, unit: '%', group: 'komposition', geometric: false, start: all(45, 50, 40),
     help: 'Stärke der blassen Hintergrundlinien (Schichtlinien, Umlaufbahnen bzw. Feldlinien).' },
+  { key: 'backdropAmount', label: 'Stärke der Fläche', min: 0, max: 100, step: 1, unit: '%', group: 'komposition', geometric: false, start: all(60, 60, 60),
+    help: 'Stärke der gewählten Hintergrundfläche (Farbnebel, Lichtpunkte, Schattenzweige, Horizont). Wirkt nur, wenn eine Fläche gewählt ist.' },
   { key: 'crop', label: 'Exportwirksamer Ausschnitt', min: 100, max: 250, step: 1, unit: '%', group: 'komposition', geometric: true, start: all(100, 100, 100),
     help: 'Vergrößert das Motiv um das Ausschnittzentrum – wirkt auf Vorschau und Export. Der Ansichtszoom unter der Vorschau ist davon getrennt.' },
 
@@ -212,6 +220,7 @@ export function defaultSettings(kind: Kind, seed?: number): Settings {
     emphasis: null,
     facets: true,
     showBackground: true,
+    backdrop: 'ohne',
     params: defaultParams(kind),
     overrides: {},
   };

@@ -19,6 +19,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Resvg } from '@resvg/resvg-js';
 import { generate } from '../src/engine';
+import { BACKDROP_IDS, BACKDROP_LAYER, BACKDROPS, backdropCommands, type Backdrop } from '../src/engine/backdrop';
+import type { Composition } from '../src/engine/compose';
+import { resolvedColors } from '../src/engine/generate';
 import { defaultSettings, type Kind, type Params, type Settings } from '../src/engine/params';
 import { paletteLabel, resolvePalette } from '../src/engine/palettes';
 import type { DrawCmd, Scene } from '../src/engine/scene';
@@ -26,7 +29,7 @@ import { buildSvg } from '../src/render/exportFile';
 import { defaultProject, type Project } from '../src/state/project';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const out = join(root, 'outputs', 'einzelbilder');
+const out = join(root, 'outputs', process.env.BACKDROP && process.env.BACKDROP !== 'ohne' ? `einzelbilder-flaeche-${process.env.BACKDROP}` : 'einzelbilder');
 
 export interface Einzelbild {
   name: string;
@@ -42,6 +45,8 @@ export interface Einzelbild {
   fill?: number;
   /** Format: hoch 450 × 600 mm oder quer 600 × 450 mm */
   format?: 'hoch' | 'quer';
+  /** optionale Hintergrundfläche (wie im Editor); `BACKDROP=nebel npm run einzelbilder` setzt sie für alle */
+  backdrop?: Backdrop;
 }
 
 
@@ -133,7 +138,24 @@ function reframe(scene: Scene, b: Einzelbild, W: number, H: number): Scene {
   // verwurzelt: Stammansatz läuft in den Beschnitt; sonst optisch mittig (etwas über der Mitte)
   const ty = rooted ? H + 10 - box.y1 * scale : H * 0.48 - ((box.y0 + box.y1) / 2) * scale;
   const layers = scene.layers.filter((l) => cmds.some((c) => c.layer === l.id));
+  // Hintergrundfläche: im neuen Rahmen erzeugt (füllt das ganze Blatt), zurückgerechnet in Motivkoordinaten
+  const variant = b.backdrop ?? 'ohne';
+  if (variant !== 'ohne') {
+    const frame = { W, H, path: { clearance: () => Infinity } } as unknown as Composition;
+    const fl = backdropCommands(variant, frame, resolvedColors(settingsFor(b)), (b.params?.backdropAmount ?? 60) / 100, b.seed, b.kind)
+      .map((c) => unframe(c, scale, tx, ty));
+    cmds.unshift(...fl);
+    layers.unshift({ id: BACKDROP_LAYER, label: `Fläche · ${BACKDROPS.find((x) => x.id === variant)!.label}`, group: 'background' });
+  }
   return { ...scene, viewport: { width: W, height: H }, transform: { scale, tx, ty }, commands: cmds, layers };
+}
+
+function unframe(c: DrawCmd, scale: number, tx: number, ty: number): DrawCmd {
+  const X = (x: number) => (x - tx) / scale;
+  const Y = (y: number) => (y - ty) / scale;
+  if (c.kind === 'circle') return { ...c, cx: X(c.cx), cy: Y(c.cy), r: c.r / scale, strokeWidth: c.strokeWidth / scale };
+  if (c.kind === 'curve') return { ...c, points: c.points.map((v, i) => (i % 2 ? Y(v) : X(v))), strokeWidth: c.strokeWidth / scale };
+  return c;
 }
 
 const FORMAT: Record<Kind, 'hoch' | 'quer'> = { mineral: 'hoch', sonne: 'quer', begegnung: 'quer' };
@@ -164,7 +186,10 @@ export function render(b: Einzelbild): { project: Project; scene: Scene; svg: st
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
 if (isMain) {
   const only = process.argv[2];
-  const list = only ? EINZELBILDER.filter((b) => b.name.includes(only)) : EINZELBILDER;
+  const env = process.env.BACKDROP as Backdrop | undefined;
+  if (env && !BACKDROP_IDS.includes(env)) throw new Error(`BACKDROP muss eines von ${BACKDROP_IDS.join(', ')} sein.`);
+  const base = only ? EINZELBILDER.filter((b) => b.name.includes(only)) : EINZELBILDER;
+  const list = env ? base.map((b) => ({ ...b, backdrop: env })) : base;
   if (!only) rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   for (const b of list) {
