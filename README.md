@@ -21,6 +21,7 @@ npm run typecheck      # nur TypeScript (Strict Mode)
 npm test               # Vitest: Engine, Mengen, Regler, Bahn, Export, Projekt, Worker, Auswahl
 npm run test:browser   # Playwright: 1440 × 900 und 390 × 844 (baut vorher)
 npm run outputs        # Beispielausgaben, Tafeln, Renderer-Abgleich nach outputs/ (ca. 1 Minute)
+npm run einzelbilder   # Einzelbilder mit je einer Pflanze nach outputs/einzelbilder/
 ```
 
 `npm run outputs` braucht Chromium (Playwright) und `@resvg/resvg-js`. Sind `rsvg-convert`, ImageMagick (`convert`, `montage`) und Inkscape installiert, prüft es auch mit diesen Programmen. Fehlt eines, steht das im Bericht als „nicht geprüft“.
@@ -41,6 +42,16 @@ Die Gegenstücke ohne Beschnitt liegen in `outputs/pruefung/`.
 - Sechs neue Paletten bei identischer Geometrie: [Mineralgarten](outputs/paletten-mineral.png), [Sonnenstand](outputs/paletten-sonne.png), [Begegnung](outputs/paletten-begegnung.png)
 - [Ast- und Blütenmenge 0/25/50/75/100 %](outputs/mengen-0-25-50-75-100.png)
 - [Masken der freien Bahn](outputs/pruefung/bahn-masken.png): blau = freie Bahn, rot wäre bedruckte Bahn (es gibt keine roten Pixel)
+
+**Einzelbilder** in [`outputs/einzelbilder/`](outputs/einzelbilder/) ([Übersicht](outputs/einzelbilder/uebersicht.png)): je Bildtyp drei Bilder mit nur einer Pflanze, jeweils in einer eigenen Farbwelt. Erzeugt mit `npm run einzelbilder` (nach `npm run outputs` erneut ausführen, weil dieses `outputs/` leert). Die Pflanzen kommen unverändert aus der Engine. Das Skript wählt nur aus und rahmt neu: Mineralgarten mit einer einzigen Ader und den daran hängenden Inseln, Sonnenstand als Blütenkopf ohne Bahnsaum, Begegnung nur mit dem ersten, feinen Feld und einem Stamm. Mineralgarten und Begegnung wachsen von unten ins Bild, der Stamm läuft in den Beschnitt. Formate: Mineralgarten 450 × 600 mm, die anderen 600 × 450 mm, jeweils 3 mm Beschnitt.
+
+| Bildtyp | Farbwelt · Seed |
+|---|---|
+| Mineralgarten | Turmalin · 41, Alexandrit · 3, Madeira · 99 |
+| Sonnenstand | Mondstein · 99, Blauregen (Wada 324) · 77, Granatapfel & Teich (Wada 271) · 3 |
+| Begegnung (Feldverhältnis 78 %) | Saphir & Kupfer · 99, Kamelie · 77, Mondstein · 12 |
+
+Hinweis: Das eingebettete Projekt in diesen SVGs beschreibt die Ausgangsszene. In der App geladen, zeigt es das vollständige Bild ohne Freistellung.
 
 **Druck-PNGs** in `outputs/druck/`: 4800 × 3600 bzw. 3600 × 4800 je Bildtyp, dazu ein 400-%-Ausschnitt je Bild.
 
