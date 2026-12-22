@@ -12,3 +12,11 @@ node render.mjs gesicht.svg gesicht.png 1800     # braucht @resvg/resvg-js (npm 
 ```
 
 Format 450 × 600 mm, 1 Einheit = 1 mm.
+
+## Variante 2: Kopf von vorne, ohne Haare
+
+Vorlage war eine Kopfskulptur mit glattem Schädel und geschlossenen Augen. `kopf.py` modelliert den Kopf als Relief mit kräftigem Licht von oben links, Schlagschatten und abgedunkelten Kanten. `kopf_gen.py` legt dasselbe Gesicht in drei Kreisgrößen an (klein, mittel, groß). Hintergrund und Gesicht sind in allen drei Bildern gleich.
+
+```bash
+python3 kopf_gen.py saphir-kupfer mittel kopf_mittel.svg   # klein | mittel | gross
+```
