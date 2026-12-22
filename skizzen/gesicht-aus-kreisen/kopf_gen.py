@@ -10,14 +10,14 @@ VARIANTEN={
 
 def build(pal_id,variante,seed=7,W=450,H=600):
     P=PALS[pal_id]; rng=np.random.default_rng(seed)
-    X,Y,Z,M,lips,ink=head_fields(W,H,(-1.0,1.0),(-1.30,1.37))
+    X,Y,Z,M,lips,ink=head_fields(W,H,(-1.0,1.0),(-1.25,1.42))
     Z=blur(Z,2)
     S=light(X,Y,Z,M)
-    v=np.clip(S,0,1)
+    v=np.clip(0.18+0.85*S,0,1)
     paper=hx(P['paper']); grey=hx(P['grey'])
     TG=np.ones((H,W,3))*paper
     sk=ramp(P['skin'])(v); lp=ramp(P['lips'])(np.clip(v*1.1,0,1))
-    lw=(0.75*lips)[...,None]
+    lw=(0.9*lips)[...,None]
     tg=sk*(1-lw)+lp*lw
     tg=tg*(1-ink[...,None])+hx(P['ink'])*ink[...,None]
     TG[M]=tg[M]
@@ -38,6 +38,7 @@ def build(pal_id,variante,seed=7,W=450,H=600):
     # Hintergrund: Nester, Ringe, ausgestanzte Kreise, gleich fuer alle Varianten
     brg=np.random.default_rng(seed+1000)
     grey2=grey*0.55+paper*0.45
+    if P.get('tint'): grey=hx(P['tint'][0]); grey2=hx(P['tint'][1])
     for _ in range(9):
         nx,ny=brg.uniform(0,W),brg.uniform(0,H); sc=brg.uniform(25,70)
         for i in range(int(brg.integers(18,40))):
@@ -55,13 +56,17 @@ def build(pal_id,variante,seed=7,W=450,H=600):
     # Kopf
     passes=VARIANTEN[variante]
     Mg=blur(M.astype(float),3)>0.02
-    for pi,(R,alpha,spacing) in enumerate(passes):
+    feat=blur(np.maximum(ink,0.6*lips),2)>0.15
+    detail=[(max(2.0,passes[-1][0]*0.45),0.85,1.0)] if variante!='klein' else []
+    for pi,(R,alpha,spacing) in enumerate(passes+detail):
+        only_feat=pi>=len(passes)
         step=R*spacing
         pts=[(x+rng.uniform(0,step),y+rng.uniform(0,step)) for y in np.arange(-step/2,H,step) for x in np.arange(-step/2,W,step)]
         rng.shuffle(pts)
         for cx,cy in pts:
             ix,iy=int(np.clip(cx,0,W-1)),int(np.clip(cy,0,H-1))
             if not Mg[iy,ix]: continue
+            if only_feat and not feat[iy,ix]: continue
             r=R*rng.uniform(0.75,1.25)
             b=box(cx,cy,r)
             if b is None: continue

@@ -20,7 +20,7 @@ def ramp(stops):
     return f
 
 PALS={
- 'saphir-kupfer':dict(paper='#F5F0E5',grey='#C9C6C0',
+ 'saphir-kupfer':dict(paper='#F5F0E5',grey='#C9C6C0',tint=('#B9C3CC','#E6E2D8'),
     skin=[(0,'#182E48'),(0.28,'#285B88'),(0.5,'#8E5A52'),(0.62,'#BE6945'),(0.78,'#D8A453'),(0.92,'#EBD3A8'),(1,'#F5F0E5')],
     lips=[(0,'#2A1A22'),(0.35,'#7A2426'),(0.65,'#A8402E'),(0.85,'#C9744E'),(1,'#F0C9A4')],
     hair=[(0,'#0F1D2E'),(0.35,'#182E48'),(0.65,'#285B88'),(0.85,'#9DB3C8'),(1,'#F5F0E5')],
